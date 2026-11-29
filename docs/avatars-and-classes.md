@@ -1,6 +1,6 @@
 # Avatars and player classes (planned)
 
-Started 2026-11-29. Stages 0 to 2 are live, though Mary has not tried them yet. Stage 3 has stopped at its
+Started 2026-11-29. Stages 0 to 2 are live, and Mary has started trying them (see `docs/playtest-notes.md`). Stage 3 has stopped at its
 go/no-go decision. Tick tasks off as they land, and move finished rules
 into `docs/design.md`, which describes only what exists.
 

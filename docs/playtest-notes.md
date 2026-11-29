@@ -46,9 +46,12 @@ removes the clock, freeze and boss, the other makes her invincible, and they wor
 Neither touches her records. See "Cheats" in docs/design.md.
 
 ### For the next playtest: avatars, the wardrobe and the Security class (asked of Mary)
-**Status:** waiting for Mary. Don't explain any of it first.
+**Status:** looks started, Security not tried yet. Don't explain any of it first.
 - **Avatars and the wardrobe** (live): does she notice them without being told? Who does she pick, and
   why? Do any look like enemies?
+  **Update** (reported by the owner): her favorite is **The Cursor**, which nobody expected. It was
+  the one we had thought of changing, so leave it as it is. Not known yet: why she likes it, and
+  whether she found the picker and wardrobe on her own.
 - **Security class** (preview, `?class=security`; not recorded): afterwards, can she say what it does
   and what it costs? Did she keep the agent vetted? Did it change what she installed or vetted? Would
   she play it again? Try Greenfield, and The Weekend Rewrite if she is willing, where the bot says it
