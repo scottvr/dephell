@@ -2,13 +2,15 @@
 //   ?seed=HEX   replay a seed        ?bot=1   watch the autoplayer
 //   ?iddqd      nothing can hurt you          ?idkfa   no clock, change freeze or boss: just explore
 //               (either, both or neither; a run with one on is not recorded)
-//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out)
+//   ?look=ID    try an avatar (resolver|pid1|cursor|goblin|wizard|shepherd)
+//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup)
 (function () {
   const DH = window.DH;
   const S = DH.Sim, UI = DH.UI, Audio = DH.Audio, Render = DH.Render, Bot = DH.Bot;
   const params = new URLSearchParams(location.search);
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('arena');
+  let afterDraw = null; // the lineup shot draws its avatars over the arena
   let game = null, acc = 0, last = 0, botWait = 0, frozen = false, seedUsed = false;
   const keys = new Set();
   const pressed = new Set();
@@ -187,6 +189,7 @@
       if (n === 4) acc = 0; // slow machine: drop time rather than spiral
     }
     Render.draw(game, t);
+    if (afterDraw) afterDraw();
     UI.sync(t, dt);
     musicState();
   }
@@ -247,6 +250,8 @@
       case 'explore-door': fastForward((g) => g.run.tick >= 20 && g.room.cleared && g.run.cur === 'app'); UI.open('deploy'); break;
       case 'explore-out': fastForward(() => false); UI.open('report'); break;
       case 'help': UI.open('help'); break;
+      case 'avatars': avatarSheet(); break;
+      case 'lineup':
       case 'zoo': {
         // one of everything, for checking sprites
         S.install(game, 0);
@@ -259,11 +264,64 @@
         for (let i = 0; i < 5; i++) game.pickups.push({ x: 60 + i * 12, y: 160, vx: 0, vy: 0, type: i === 4 ? 'heal' : 'commit', t: 0 });
         game.ebullets.push({ x: 230, y: 150, vx: 0, vy: 0, dmg: 1, r: 2.5, life: 9 }, { x: 245, y: 156, vx: 0, vy: 0, dmg: 1, r: 2.5, life: 9 });
         game.puddles.push({ x: 270, y: 150, r: 12, life: 5, warn: 0, tick: 9, src: 'Memory Leak' });
+        if (name === 'lineup') lineup();
         break;
       }
     }
     game.events.length = 0;
     frozen = true; // screenshots show the exact state the bot reached
+  }
+
+  // Sample class badges for the two sheets below: 3x3, one shape each. Stage 3 picks the real ones.
+  const BADGES = ['.#.###.#.', '#.#.#.#.#', '####.####', '###.#..#.', '#..#..###', '###...###'];
+  function sampleBadge(c, i, x, y, z) {
+    c.fillStyle = '#062226'; c.fillRect(x + 6 * z, y + 7 * z, 3 * z, 3 * z);
+    c.fillStyle = '#ffffff';
+    [...BADGES[i % BADGES.length]].forEach((ch, k) => { if (ch === '#') c.fillRect(x + (6 + (k % 3)) * z, y + (7 + Math.floor(k / 3)) * z, z, z); });
+  }
+
+  // Every avatar at real size among every enemy: standing, walking with a sample badge, and hurt.
+  function lineup() {
+    const ids = Object.keys(DH.content.AVATARS), ctx = canvas.getContext('2d');
+    game.player.x = 160; game.player.y = 164;
+    game.player.drones = [{ x: 132, y: 164 }];
+    afterDraw = () => ids.forEach((id, i) => {
+      [[0, null], [1, null], [0, '#ff4d5e']].forEach(([f, solid], k) => {
+        const x = 24 + i * 46 + k * 14, y = 112;
+        ctx.drawImage(DH.Sprites.avatar(id, f, solid), x, y);
+        if (k === 1) sampleBadge(ctx, i, x, y, 1);
+      });
+    });
+  }
+
+  // Zoomed-in art review. The badge row uses samples only.
+  function avatarSheet() {
+    const all = DH.content.AVATARS, ids = Object.keys(all), z = 18, cell = 400, full = document.getElementById('full');
+    full.classList.remove('hidden');
+    UI.mode = 'title'; // a full-screen overlay; the sheet takes no input
+    full.innerHTML = '<canvas width="2560" height="1440" style="position:absolute;left:0;top:0"></canvas>';
+    const c = full.firstChild.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = '#05090b'; c.fillRect(0, 0, 2560, 1440);
+    ids.forEach((id, i) => {
+      const x = 120 + i * cell + cell / 2, lines = [''];
+      for (const w of all[id].blurb.split(' ')) {
+        if ((lines[lines.length - 1] + ' ' + w).length > 27) lines.push(w);
+        else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim();
+      }
+      c.textAlign = 'center';
+      c.fillStyle = '#eaffff'; c.font = '30px ui-monospace, Menlo, monospace';
+      c.fillText(all[id].name, x, 64);
+      c.fillStyle = '#8fb8b2'; c.font = '22px ui-monospace, Menlo, monospace';
+      lines.forEach((s, k) => c.fillText(s, x, 102 + k * 27));
+      [[0, null], [1, null], [0, '#ff4d5e'], [0, null]].forEach(([f, solid], row) => {
+        const left = x - 6 * z, y = 190 + row * 308;
+        c.drawImage(DH.Sprites.avatar(id, f, solid), left, y, 12 * z, 13 * z);
+        if (row === 3) sampleBadge(c, i, left, y, z);
+      });
+    });
+    c.textAlign = 'left'; c.fillStyle = '#ffc24a'; c.font = '22px ui-monospace, Menlo, monospace';
+    ['STANDING', 'WALKING', 'HURT', 'BADGE'].forEach((s, row) => c.fillText(s, 24, 310 + row * 308));
   }
 
   // ------------------------------------------------------------------ self-test (?selftest=1)
@@ -465,6 +523,16 @@
         UI.open('title');
         check('...and shows nothing when none are', !document.querySelector('.cheats'));
       }
+      { // avatars: art rules, and looks stay out of the sim
+        const ids = Object.keys(DH.content.AVATARS), bad = ids.flatMap((id) => DH.Sprites.avatarErrors(id));
+        check('every avatar: two 12x13 frames, palette colors, a clear badge spot', ids.length >= 6 && !bad.length, bad.join('; '));
+        const px = (id, f) => DH.Sprites.avatar(id, f).toDataURL();
+        check('every avatar looks different, and both frames differ', new Set(ids.map((id) => px(id, 0))).size === ids.length && ids.every((id) => px(id, 0) !== px(id, 1)));
+        check('an unknown look falls back to the first avatar', ['nope', 'toString', undefined].every((id) => px(id, 0) === px(ids[0], 0)));
+        const look0 = Render.look, play = (id) => { Render.look = id; const g = S.newGame(0x2F); Render.draw(g, 1); for (let i = 0; i < 60; i++) S.step(g, STEP, { mx: 1, my: 0 }); return JSON.stringify([g.player.x, g.player.y, g.player.r, g.stats]); };
+        check('the look changes nothing in the sim', new Set(ids.map(play)).size === 1);
+        Render.look = look0;
+      }
       check('the self-test left the real saved data alone', readSaved() === real0 && JSON.stringify(store.get()) !== real0);
     } catch (e) { out.push('FAIL exception: ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e)); }
     const pre = document.createElement('pre');
@@ -478,6 +546,7 @@
   UI.init({ newRun: (project) => newRun(null, project), meta, setSwap: (v) => { const m = meta(); m.swap = v; store.set(m); } });
   UI.swap = !!meta().swap;
   UI.project = DH.content.PROJECTS[params.get('project')] ? params.get('project') : DH.content.PROJECTS[meta().last] ? meta().last : 'greenfield';
+  if (Object.keys(DH.content.AVATARS).includes(params.get('look'))) Render.look = params.get('look');
   UI.cheats = cheats;
   UI.bot = botMode;
   fit();

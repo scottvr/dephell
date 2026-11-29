@@ -56,7 +56,7 @@
       ctx.fillStyle = '#05090b'; ctx.fillRect(0, 0, 150, 56);
       ctx.fillStyle = '#12282b'; for (let x = 4; x < 150; x += 8) for (let y = 4; y < 56; y += 8) ctx.fillRect(x, y, 1, 1); // floor grid
       for (let i = 0; i < 3; i++) blit(ctx, SP.get('rack'), 52 + i * 12, 46);
-      blit(ctx, SP.get('player0'), 26, 30);
+      blit(ctx, SP.avatar('resolver', 0), 26, 30);
       ctx.fillStyle = '#eaffff'; ctx.fillRect(36, 29, 3, 1); ctx.fillRect(48, 29, 3, 1); ctx.fillRect(60, 30, 3, 1);
       blit(ctx, SP.get('boss', bossSwap('friday')), 116, 26);
       blit(ctx, SP.get('bug0'), 86, 14); blit(ctx, SP.get('race0'), 92, 42); blit(ctx, SP.get('breaking0'), 78, 32);

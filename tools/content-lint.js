@@ -5,7 +5,7 @@
 const path = require('path');
 globalThis.window = globalThis;
 for (const f of ['rng', 'content', 'graph', 'manual-copy']) require(path.join(__dirname, '..', 'js', f + '.js'));
-const { BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
+const { AVATARS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
 
 // Text has to fit its UI slot: registry card, sidebar line, room subtitle.
 const LIMITS = { pkgName: 24, depName: 18, tag: 64, power: 52, hard: 40, blurb: 60, powerTitle: 16 };
@@ -101,6 +101,12 @@ for (const [id, p] of Object.entries(PACKAGES)) {
   names.push([id, p.name.replace(/@.*/, '')]);
 }
 for (const id in DEPS) if (!used.has(id) && id !== 'runtime' && id !== 'stdlib') warn(id, 'dependency is not in any package tree');
+
+// ---------------------------------------------------------------- avatars (art is checked by the self-test)
+for (const [id, a] of Object.entries(AVATARS)) {
+  tooLong('avatar ' + id, 'name', a.name, 20);
+  tooLong('avatar ' + id, 'blurb', a.blurb, 56);
+}
 
 // ---------------------------------------------------------------- projects
 for (const [id, pj] of Object.entries(PROJECTS)) {

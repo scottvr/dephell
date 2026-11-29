@@ -1,0 +1,14 @@
+{
+  "greenfield normal": "72db5dd71c863723 lost:1 won:7",
+  "greenfield hubs": "4d5978c18556abf9 lost:3 won:5",
+  "greenfield modes": "339501f66291bbd8 done:2",
+  "monolith normal": "40756cc770370b18 lost:1 won:7",
+  "monolith hubs": "27458d608bfedc94 lost:6 won:2",
+  "monolith modes": "7432d162a4651923 done:2",
+  "template normal": "fc9c731a098d9b1f lost:4 won:4",
+  "template hubs": "97f7ed3472abe54c lost:6 won:2",
+  "template modes": "8dfa29e75b2ae97b done:2",
+  "weekend normal": "d12e292a4978a4fe lost:4 won:4",
+  "weekend hubs": "6763a3ba1ed137aa lost:1 won:7",
+  "weekend modes": "3b9e2e72753c71d6 done:2"
+}

@@ -1,6 +1,6 @@
 # Avatars and player classes (planned)
 
-Started 2026-11-29. Nothing here is built yet. Tick tasks off as they land, and move finished rules
+Started 2026-11-29. Stage 0 is built, and stage 1 has started. Tick tasks off as they land, and move finished rules
 into `docs/design.md`, which describes only what exists.
 
 The goal is for players to choose who they are. At first that is only how they look, which some
@@ -38,7 +38,12 @@ Selectable or customizable avatars were not written down anywhere before this do
    values fall back to the default. Test pages already write only to memory.
 5. **Keep it cheap.** Build each look once into a cached canvas, including headgear and the hurt
    flash, so drawing the player is still one `drawImage`. ASCII art only, with no image files.
-6. **Usable by everyone.** Keyboard and mouse both work, nothing requires Esc, text is at least
+6. **Every body leaves room for a class badge.** On every body and frame, pixels (6,7) to (8,9)
+   are solid chest, with nothing else drawn there. Stage 3 puts the class badge in that spot, on
+   any look and color. It shows the class but is too small to sway anyone's choice of one. The HUD
+   and report show a larger version. Until then the spot stays plain.
+   It is 3x3 because at 2x2 the sample badges could be told apart only by color.
+7. **Usable by everyone.** Keyboard and mouse both work, nothing requires Esc, text is at least
    20 CSS px, and new screens get a `--minfont=16` shot.
 
 ### Why a class is not a set of multipliers
@@ -56,32 +61,37 @@ decide what you start with, so a class should not be just a starting kit.
 
 ## Stage 0: groundwork (small)
 
-- [ ] **0.1** Add `tools/fingerprint.js`: hash bot logs, stats and reports across all projects, with
-      a saved baseline and a way to update it on purpose. List it in `AGENTS.md`. A throwaway
-      version has already been used to check several changes.
-- [ ] **0.2** Add `AVATARS` (id, name, one-line description) to `js/content.js`. Art stays in
+- [x] **0.1** Add `tools/fingerprint.js`: hash bot logs, stats and reports across all projects, with
+      a saved baseline and a way to update it on purpose. List it in `AGENTS.md`.
+- [x] **0.2** Add `AVATARS` (id, name, one-line description) to `js/content.js`. Art stays in
       `js/sprites.js`. The first entry is today's sprite, named **The Resolver**.
-- [ ] **0.3** Give `js/sprites.js` one function that returns a look's frame, normal or hurt. Use it
+- [x] **0.3** Give `js/sprites.js` one function that returns a look's frame, normal or hurt. Use it
       in `drawPlayer`.
-- [ ] **0.4** Self-test: every avatar has two 12x13 frames, and every art character is in the palette.
+- [x] **0.4** Self-test: every avatar has two 12x13 frames, every art character is in the palette,
+      and the badge spot is solid chest.
 
 **Done when** the fingerprint is identical and the game looks the same.
 
 ## Stage 1: choose an avatar (medium)
 
-- [ ] **1.1** Draw five more bodies, with clearly different outlines. Include some from the class
-      list, so the art still works if decision A goes the other way. Suggested: **PID 1** (a tiny
-      glowing process), **The Cursor** (a block that blinks when idle), **Security Goblin** (big
-      ears), **Ancient Unix Wizard** (a long beard and suspenders, no robe or staff) and **Build
-      Shepherd** (a crook). The gun is drawn separately, so leave room for it.
+- [ ] **1.1** (drawn, waiting for the owner's review) Draw five more bodies, with clearly different
+      outlines. Leave room for the badge (rule 6). No hats, which would clash with stage 2's
+      headgear. The gun is drawn separately, so leave room for it. They are:
+      - **PID 1**: a chip with pins and a "1" on its screen
+      - **The Cursor**: a block whose underline blinks when idle
+      - **Security Goblin**: big ears out to the sides (upright ones looked like Breaking Change's horns)
+      - **Ancient Unix Wizard**: bald, with frizzy side hair, a long beard and suspenders. No robe,
+        staff or horned shapes
+      - **Build Shepherd**: a cloak and a crook
 - [ ] **1.2** Title-screen picker in the empty space at the top right: a large preview, name and
       description. Up/Down or W/S changes it (all free there; A/D, Left/Right, digits, Enter, Space,
       K, M and N are taken). Clicking the preview also changes it. A click elsewhere on the title
       can start a run, so the picker needs its own exception.
 - [ ] **1.3** Save the choice as `look` and use it in the next run. Show the avatar on the report.
 - [ ] **1.4** Add an avatar page to the manual, generated from `AVATARS`. The cover keeps The Resolver.
-- [ ] **1.5** Add a `lineup` shot: every avatar, normal and hurt, beside every enemy, a bullet, a
-      drone and an orbital. Add `--look=ID` to `tools/shots.js`.
+- [x] **1.5** Add a `lineup` shot: every avatar, normal and hurt, beside every enemy, a bullet, a
+      drone and an orbital. Add `--look=ID` to `tools/shots.js`. The `avatars` shot is a zoomed-in
+      sheet for reviewing art, and `?look=ID` previews one in the game.
 - [ ] **1.6** Self-tests: keyboard and mouse both work, clicking the picker does not start a run, the
       choice survives a reload, unknown ids fall back, and records and other settings are unchanged.
 
@@ -109,7 +119,8 @@ and Mary can change her avatar without being told how.
 - [ ] **3.2** Build **Security Goblin** (below): a `run.cls` rule, its log entries, and bot support
       through `--class=ID`.
 - [ ] **3.3** Choose a class on the title screen, with its power and cost in plain words. Show it in
-      the HUD, report and manual. Every effect of its cost gets a typed log entry, so reports can
+      the HUD, report and manual, and draw its badge on the player (rule 6), including during the
+      hurt flash. Badges must differ by shape, not just color. Every effect of its cost gets a typed log entry, so reports can
       explain it.
 - [ ] **3.4** Apply decision B to records, adding new keys only.
 - [ ] **3.5** Add class checks to `tools/content-lint.js`: required fields, text lengths, and both a
@@ -165,11 +176,11 @@ permanent power. Permanent power would make the same seed easier for some player
 to compare, and mean balancing for every level of progress. Don't lock the stage 1 and 2 options:
 some players will enjoy those most, and shouldn't have to win first.
 
-## Decisions for the owner
+## Decisions (made by the owner, 2026-11-29)
 
-| | Question | Recommendation | Needed by |
+| | Question | Decision | Used in |
 | --- | --- | --- | --- |
-| **A** | Does a class set your look, as in Gauntlet, or are they separate? | **Separate.** A class can suggest a look, but any look works with any class, so nobody has to change how they play to get the look they want. | Stage 3; stage 1 works either way |
+| **A** | Does a class set your look, as in Gauntlet, or are they separate? | **Separate.** Any look works with any class, so nobody has to change how they play to get the look they want. A small badge, in the same spot on every look, always shows the class (rule 6). | 1.1, 3.3 |
 | **B** | Are records kept per class? | **Both:** keep the current totals and project records, and add per-class records with new keys. | 3.4 |
 | **C** | Does anything carry over between runs? | **Only unlocked choices, never power.** | Stage 5 |
 

@@ -331,5 +331,17 @@
     },
   };
 
-  DH.content = { TUNE, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
+  // ---------------------------------------------------------------- avatars
+  // Looks only: the sim never reads these. Art is in sprites.js (ART['av_' + id + frame]); the first
+  // entry is the default. `idleFps` alternates the two frames while standing still.
+  const AVATARS = {
+    resolver: { name: 'The Resolver', blurb: 'Last engineer awake. Resolves things. Mostly.' },
+    pid1: { name: 'PID 1', blurb: 'Started first. Adopts every orphan. Never sleeps.' },
+    cursor: { name: 'The Cursor', blurb: 'Blinks while it waits for you to think.', idleFps: 2 },
+    goblin: { name: 'Security Goblin', blurb: 'Hears a CVE being filed three buildings away.' },
+    wizard: { name: 'Ancient Unix Wizard', blurb: 'The beard is load-bearing. So is the shell script.' },
+    shepherd: { name: 'Build Shepherd', blurb: 'Watches the pipeline by night. Counts flaky tests.' },
+  };
+
+  DH.content = { TUNE, AVATARS, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
 })();

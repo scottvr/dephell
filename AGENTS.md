@@ -1,7 +1,8 @@
 # Dependency Hell — contributor and agent guide
 
 Read `README.md` for how to run it and `docs/design.md` for the rules. What players have reported,
-and what came of it, is in `docs/playtest-notes.md`. `docs/vision.md` is the
+and what came of it, is in `docs/playtest-notes.md`. Planned work on
+avatars and classes is in `docs/avatars-and-classes.md`. `docs/vision.md` is the
 original treatment and still the north star for tone. Everything under `docs/archived/` describes
 an earlier prototype and is not current.
 
@@ -33,6 +34,7 @@ an earlier prototype and is not current.
 node tools/bot-run.js 40     # no "stuck" runs; win rate in a sane band
 node tools/bot-run.js 8 --cheats   # all clocked out, no deaths, none stuck (docs/design.md, "Cheats")
 node tools/selftest.js       # all PASS
+node tools/fingerprint.js     # IDENTICAL, unless you meant to change rules or report text (then --update)
 node tools/shots.js          # look at shots/*.png
 node tools/shots.js --minfont=16   # same screens with a browser minimum font size: nothing clipped
 node tools/content-lint.js    # 0 errors, when content changed (--stats for coverage)

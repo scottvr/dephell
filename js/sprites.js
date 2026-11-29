@@ -13,7 +13,7 @@
   };
 
   const ART = {
-    player0: [
+    av_resolver0: [
       '....cccc....',
       '...cccccc...',
       '..cwwwwwwc..',
@@ -28,7 +28,7 @@
       '...cc..cc...',
       '...CC..CC...',
     ],
-    player1: [
+    av_resolver1: [
       '....cccc....',
       '...cccccc...',
       '..cwwwwwwc..',
@@ -42,6 +42,156 @@
       '...cc..cc...',
       '..cc....cc..',
       '..CC....CC..',
+    ],
+    av_pid10: [
+      '.....ww.....',
+      '.....cc.....',
+      '..cccccccc..',
+      '..ckkwkkkc..',
+      'CCckwwkkkcCC',
+      '..ckkwkkkc..',
+      'CCckwwwkkcCC',
+      '..cccccccc..',
+      'CCccccccccCC',
+      '..CCCCCCCC..',
+      '............',
+      '...cc..cc...',
+      '...CC..CC...',
+    ],
+    av_pid11: [
+      '.....cc.....',
+      '.....cc.....',
+      '..cccccccc..',
+      '..ckkwkkkc..',
+      'CCckwwkkkcCC',
+      '..ckkwkkkc..',
+      'CCckwwwkkcCC',
+      '..cccccccc..',
+      'CCccccccccCC',
+      '..CCCCCCCC..',
+      '............',
+      '..cc....cc..',
+      '..CC....CC..',
+    ],
+    av_cursor0: [
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cwwccwwc..',
+      '..cwkccwkc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..CCCCCCCC..',
+      '............',
+      'wwwwwwwwwwww',
+      'CCCCCCCCCCCC',
+    ],
+    av_cursor1: [
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cwwccwwc..',
+      '..cwkccwkc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..cccccccc..',
+      '..CCCCCCCC..',
+      '............',
+      '............',
+      'CCCCCCCCCCCC',
+    ],
+    av_goblin0: [
+      '............',
+      '....cccc....',
+      '...cccccc...',
+      '...cccccc...',
+      'cCCwkcckwCCc',
+      '.cCwwccwwCc.',
+      '..cckwwkcc..',
+      '...cccccc...',
+      '..CccccccC..',
+      '.CCccccccCC.',
+      '...cccccc...',
+      '..cc....cc..',
+      '.CC......CC.',
+    ],
+    av_goblin1: [
+      '............',
+      '....cccc....',
+      '...cccccc...',
+      '...cccccc...',
+      'cCCwkcckwCCc',
+      '.cCwwccwwCc.',
+      '..cckwwkcc..',
+      '...cccccc...',
+      '..CccccccC..',
+      '.CCccccccCC.',
+      '...cccccc...',
+      '...cc..cc...',
+      '...CC..CC...',
+    ],
+    av_wizard0: [
+      '....cccc....',
+      '...cccccc...',
+      '.hhcccccchh.',
+      'hhckwkkwkchh',
+      'hhcccccccchh',
+      '.wwwwwwwwww.',
+      '.wwwwwwwwww.',
+      '..wwwwccck..',
+      '..kwwwccck..',
+      '.CkwwcccckC.',
+      '..CCwCCCCC..',
+      '...CC..CC...',
+      '...hh..hh...',
+    ],
+    av_wizard1: [
+      '....cccc....',
+      '...cccccc...',
+      '.hhcccccchh.',
+      'hhckwkkwkchh',
+      'hhcccccccchh',
+      '.wwwwwwwwww.',
+      '.wwwwwwwwww.',
+      '..wwwwccck..',
+      '..kwwwccck..',
+      '.CkwwcccckC.',
+      '..CCwCCCCC..',
+      '..CC....CC..',
+      '..hh....hh..',
+    ],
+    av_shepherd0: [
+      '........hhh.',
+      '...cccc.h.h.',
+      '..cccccc..h.',
+      '..cwwwwc..h.',
+      '..ckwwkc..h.',
+      '..cwwwwc..h.',
+      '...cccc...h.',
+      '..cccccccCh.',
+      '.Cccccccc.h.',
+      '.CccccccCCh.',
+      'CCcccccccCh.',
+      'CCCCCCCCCCh.',
+      '..cc..cc..h.',
+    ],
+    av_shepherd1: [
+      '........hhh.',
+      '...cccc.h.h.',
+      '..cccccc..h.',
+      '..cwwwwc..h.',
+      '..ckwwkc..h.',
+      '..cwwwwc..h.',
+      '...cccc...h.',
+      '..cccccccCh.',
+      '.Cccccccc.h.',
+      '.CccccccCCh.',
+      'CCcccccccCh.',
+      'CCCCCCCCCCh.',
+      '.cc....cc.h.',
     ],
     bug0: [
       '.r........r.',
@@ -269,6 +419,23 @@
     return cache[key];
   };
   SP.has = (name) => !!ART[name];
+  // The player's look: one frame (0 or 1) of an avatar; unknown ids get the default.
+  SP.avatar = function (id, frame, solid) {
+    const all = DH.content.AVATARS;
+    return SP.get('av_' + (Object.prototype.hasOwnProperty.call(all, id) ? id : Object.keys(all)[0]) + frame, null, solid);
+  };
+  // Problems with an avatar's art, for the self-test. Pixels (6,7)-(8,9) are kept clear for a 3x3 class badge.
+  SP.avatarErrors = function (id) {
+    const bad = [];
+    for (const f of [0, 1]) {
+      const rows = ART['av_' + id + f];
+      if (!rows) { bad.push(id + f + ' missing'); continue; }
+      if (rows.length !== 13 || rows.some((r) => r.length !== 12)) bad.push(id + f + ' is not 12x13');
+      if (rows.some((r) => [...r].some((ch) => ch !== '.' && !PAL[ch]))) bad.push(id + f + ' uses a color not in the palette');
+      if ([7, 8, 9].some((y) => [6, 7, 8].some((x) => !/[cC]/.test((rows[y] || '')[x] || '')))) bad.push(id + f + ' covers the badge spot');
+    }
+    return bad;
+  };
 
   // ---------------------------------------------------------------- 3x5 pixel font
   const F = {
