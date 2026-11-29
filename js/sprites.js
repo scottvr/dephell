@@ -419,10 +419,23 @@
     return cache[key];
   };
   SP.has = (name) => !!ART[name];
-  // The player's look: one frame (0 or 1) of an avatar; unknown ids get the default.
-  SP.avatar = function (id, frame, solid) {
-    const all = DH.content.AVATARS;
-    return SP.get('av_' + (Object.prototype.hasOwnProperty.call(all, id) ? id : Object.keys(all)[0]) + frame, null, solid);
+  // The player's look: one frame (0 or 1) of an avatar in a body color; unknown ids get the default.
+  // Each combination is built once, so drawing the player stays a lookup and one drawImage.
+  const looks = {};
+  SP.avatar = function (id, frame, solid, tint) {
+    const key = id + '|' + frame + '|' + (solid || tint);
+    if (!looks[key]) {
+      const { AVATARS, TINTS } = DH.content, own = Object.prototype.hasOwnProperty;
+      const t = !solid && own.call(TINTS, tint) ? TINTS[tint] : null;
+      looks[key] = SP.get('av_' + (own.call(AVATARS, id) ? id : Object.keys(AVATARS)[0]) + frame, t && { c: t.c, C: t.C }, solid);
+    }
+    return looks[key];
+  };
+  // The color a sprite uses most, so content-lint can compare player colors with real enemy art.
+  SP.mainColor = function (name) {
+    const n = {};
+    for (const ch of (ART[name] || []).join('')) if (ch !== '.') n[ch] = (n[ch] || 0) + 1;
+    return PAL[Object.keys(n).sort((a, b) => n[b] - n[a])[0]];
   };
   // Problems with an avatar's art, for the self-test. Pixels (6,7)-(8,9) are kept clear for a 3x3 class badge.
   SP.avatarErrors = function (id) {

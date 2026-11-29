@@ -4,8 +4,9 @@
 //   node tools/content-lint.js --stats    also print the primitive x ecology coverage table
 const path = require('path');
 globalThis.window = globalThis;
-for (const f of ['rng', 'content', 'graph', 'manual-copy']) require(path.join(__dirname, '..', 'js', f + '.js'));
-const { AVATARS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
+for (const f of ['rng', 'content', 'graph', 'sprites', 'manual-copy']) require(path.join(__dirname, '..', 'js', f + '.js'));
+const { AVATARS, TINTS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
+const SP = globalThis.DH.Sprites; // only its palette data: nothing here draws
 
 // Text has to fit its UI slot: registry card, sidebar line, room subtitle.
 const LIMITS = { pkgName: 24, depName: 18, tag: 64, power: 52, hard: 40, blurb: 60, powerTitle: 16 };
@@ -106,6 +107,56 @@ for (const id in DEPS) if (!used.has(id) && id !== 'runtime' && id !== 'stdlib')
 for (const [id, a] of Object.entries(AVATARS)) {
   tooLong('avatar ' + id, 'name', a.name, 20);
   tooLong('avatar ' + id, 'blurb', a.blurb, 56);
+}
+
+// ---------------------------------------------------------------- body colors
+// The player must never be easier to mistake for a bullet than in the default color, for anyone.
+// Distances are in OKLab (x100); color blindness is simulated at full strength (Machado et al. 2009).
+{
+  const BULLETS = ['#ff4d5e', '#ff8a5e']; // enemy bullets in render.js; the first is also the hurt flash
+  // Enemy colors come from the art (its most-used color). These are the exceptions, which render.js
+  // draws or recolors in code; an enemy with neither is an error, so a new one cannot be skipped.
+  const DRAWN = { regression: ['#b06bff', '#ff5ad0'], leak: ['#4ab8ff'], vconflict: ['#3ef0e0', '#ff5ad0'], race: [SP.mainColor('race0'), '#ffffff'], boss: [] };
+  const FOES = [];
+  for (const id of Object.keys(ENEMIES)) {
+    const colors = DRAWN[id] || [SP.mainColor(id + '0')].filter(Boolean);
+    if (!colors.length && id !== 'boss') err('enemy ' + id, 'no known color: give it sprite art or add it to DRAWN in content-lint.js');
+    for (const h of colors) FOES.push([id, h]);
+  }
+  // puddles (Memory Leak and the rest) at half strength over the floor, as render.js draws them
+  const PUDDLES = ['#12345a', '#381f62'];
+  const BG = '#05090b', FACE = '#eaffff';
+  const SIGHT = [
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], // protanopia
+    [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], // deuteranopia
+    [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]], // tritanopia
+  ];
+  const lin = (h) => [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const lab = ([r, g, b]) => {
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  };
+  const see = (h, sight) => lab(sight.map((row) => Math.min(1, Math.max(0, row.reduce((a, k, i) => a + k * lin(h)[i], 0)))));
+  const dist = (a, b, sight) => { const x = see(a, sight || SIGHT[0]), y = see(b, sight || SIGHT[0]); return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const light = (h) => { const [r, g, b] = lin(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05; };
+  const worst = (h) => Math.min(...SIGHT.flatMap((s) => BULLETS.map((b) => dist(h, b, s))));
+  const ids = Object.keys(TINTS), base = worst(TINTS[ids[0]].c);
+  ids.forEach((id, i) => {
+    const t = TINTS[id], who = 'color ' + id;
+    tooLong(who, 'name', t.name, 16);
+    if (![t.c, t.C].every((h) => /^#[0-9a-f]{6}$/.test(h))) { err(who, 'c and C must be lowercase #rrggbb'); return; }
+    if (light(t.C) >= light(t.c)) err(who, 'the shade (C) must be darker than the main color (c)');
+    if (light(t.c) / light(BG) < 5) err(who, `too dark for the arena: contrast ${(light(t.c) / light(BG)).toFixed(1)}, needs 5`);
+    if (dist(t.c, FACE) < 15) err(who, `the face would disappear: ${dist(t.c, FACE).toFixed(1)} from white, needs 15`);
+    if (worst(t.c) < base) err(who, `easier to mistake for a bullet than the default: ${worst(t.c).toFixed(1)}, needs ${base.toFixed(1)}`);
+    for (const p of PUDDLES) if (light(t.c) / light(p) < 3) err(who, `hard to see in a puddle: contrast ${(light(t.c) / light(p)).toFixed(1)}, needs 3`);
+    if (i === 0) return; // the default has always matched Circular Dependency; new colors may not match any enemy
+    for (const [foe, h] of FOES) if (dist(t.c, h) < 10) err(who, `too close to ${foe}: ${dist(t.c, h).toFixed(1)}, needs 10`);
+    for (const other of ids.slice(0, i)) if (dist(t.c, TINTS[other].c) < 12) err(who, `too close to ${other}: ${dist(t.c, TINTS[other].c).toFixed(1)}, needs 12`);
+  });
 }
 
 // ---------------------------------------------------------------- projects

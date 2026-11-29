@@ -343,5 +343,17 @@
     shepherd: { name: 'Build Shepherd', blurb: 'Watches the pipeline by night. Counts flaky tests.' },
   };
 
-  DH.content = { TUNE, AVATARS, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
+  // Body colors: `c` is the main color and `C` its shade (the same letters as the avatar art). Looks
+  // only; the first is the default. content-lint measures each one against bullets and enemies,
+  // including under simulated color blindness.
+  const TINTS = {
+    cyan: { name: 'Terminal Cyan', c: '#3ef0e0', C: '#1fa89e' },
+    blue: { name: 'Blue Screen', c: '#3c78ff', C: '#2650b4' },
+    pink: { name: 'Pink Slip', c: '#ffc3ff', C: '#b482b4' },
+    lime: { name: 'Highlighter', c: '#d2ff00', C: '#8fae00' },
+    violet: { name: 'Visited Link', c: '#b496f0', C: '#7860aa' },
+    steel: { name: 'Server Rack', c: '#a5c3e1', C: '#6c86a0' },
+  };
+
+  DH.content = { TUNE, AVATARS, TINTS, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
 })();

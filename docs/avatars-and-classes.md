@@ -100,12 +100,14 @@ and Mary can change her avatar without being told how.
 
 ## Stage 2: make it yours (medium)
 
-- [ ] **2.1** Colors: about six, each checked in `lineup` with every body. Recolor with the palette
+- [x] **2.1** Colors: six, each checked with every body (the `colors` shot). `tools/content-lint.js`
+      measures each one against bullets, the real enemy art, puddles, the floor and the face, also
+      under simulated color blindness. None may be easier to mistake for a bullet than cyan is. Recolor with the palette
       swap `SP.get` already supports, so art must use the body-color letters (`c`, `C`) consistently.
 - [ ] **2.2** Headgear as a separate layer, with a head position set for each body. Start with none,
       a headset, a hard hat, a party hat, a propeller cap and a traffic cone.
 - [ ] **2.3** Wardrobe screen, opened from the picker: body, color, headgear, Randomize and Reset.
-      Extend `look` to hold all three, and still read the stage 1 value.
+      Save each choice under its own key (`look`, `tint`, `hat`), so `look` never changes meaning.
 - [ ] **2.4** Optional bright outline, in case players lose sight of themselves in busy rooms.
 - [ ] **2.5** Extend the stage 1 tests and shots. Check every combination automatically for a missing
       head position or cut-off art, and review a sample by eye.

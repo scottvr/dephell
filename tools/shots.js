@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Screenshot harness: renders ?shot= states with headless Chrome into shots/.
-//   node tools/shots.js [name ...] [--seed=HEX] [--project=ID] [--minfont=PX] [--look=ID] [--iddqd] [--idkfa]   (default: all)   CHROME_PATH overrides the browser
+//   node tools/shots.js [name ...] [--seed=HEX] [--project=ID] [--minfont=PX] [--look=ID] [--color=ID] [--iddqd] [--idkfa]   (default: all)   CHROME_PATH overrides the browser
 //   --minfont emulates a browser "never use font sizes smaller than" setting (Safari > Advanced), via a Chrome profile.
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -8,12 +8,13 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const chrome = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const all = ['title', 'hub', 'registry', 'registry2', 'combat', 'combat2', 'incident', 'hub2', 'map', 'deploy', 'boss', 'postmortem', 'release', 'help', 'explore-hub', 'explore-map', 'explore-done', 'explore-door', 'explore-out', 'avatars', 'lineup'];
+const all = ['title', 'hub', 'registry', 'registry2', 'combat', 'combat2', 'incident', 'hub2', 'map', 'deploy', 'boss', 'postmortem', 'release', 'help', 'explore-hub', 'explore-map', 'explore-done', 'explore-door', 'explore-out', 'avatars', 'lineup', 'colors'];
 const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const seedArg = process.argv.find((a) => a.startsWith('--seed='));
 const projArg = process.argv.find((a) => a.startsWith('--project='));
 const minArg = process.argv.find((a) => a.startsWith('--minfont='));
 const lookArg = process.argv.find((a) => a.startsWith('--look='));
+const colorArg = process.argv.find((a) => a.startsWith('--color='));
 const cheats = ['iddqd', 'idkfa'].filter((c) => process.argv.includes('--' + c));
 const outDir = path.join(root, 'shots');
 fs.mkdirSync(outDir, { recursive: true });
@@ -26,8 +27,8 @@ if (minArg) {
 }
 
 for (const name of names.length ? names : all) {
-  const out = path.join(outDir, name + (lookArg ? '-' + lookArg.split('=')[1] : '') + cheats.map((c) => '-' + c).join('') + (projArg ? '-' + projArg.split('=')[1] : '') + (minArg ? '-min' + minArg.split('=')[1] : '') + '.png');
-  const url = 'file://' + path.join(root, 'index.html') + '?shot=' + name + (seedArg ? '&seed=' + seedArg.split('=')[1] : '') + (projArg ? '&project=' + projArg.split('=')[1] : '') + (lookArg ? '&look=' + lookArg.split('=')[1] : '') + cheats.map((c) => '&' + c).join('');
+  const out = path.join(outDir, name + (lookArg ? '-' + lookArg.split('=')[1] : '') + (colorArg ? '-' + colorArg.split('=')[1] : '') + cheats.map((c) => '-' + c).join('') + (projArg ? '-' + projArg.split('=')[1] : '') + (minArg ? '-min' + minArg.split('=')[1] : '') + '.png');
+  const url = 'file://' + path.join(root, 'index.html') + '?shot=' + name + (seedArg ? '&seed=' + seedArg.split('=')[1] : '') + (projArg ? '&project=' + projArg.split('=')[1] : '') + (lookArg ? '&look=' + lookArg.split('=')[1] : '') + (colorArg ? '&color=' + colorArg.split('=')[1] : '') + cheats.map((c) => '&' + c).join('');
   const r = spawnSync(chrome, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     ...(profile ? ['--user-data-dir=' + profile] : []),
