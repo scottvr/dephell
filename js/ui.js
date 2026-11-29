@@ -3,7 +3,7 @@
 (function () {
   const DH = (window.DH = window.DH || {});
   const S = DH.Sim, G = DH.Graph, Rn = DH.Render;
-  const { TUNE, PACKAGES, PROJECTS, TOOLS } = DH.content;
+  const { TUNE, PACKAGES, PROJECTS, TOOLS, AVATARS } = DH.content;
   const UI = { mode: null, reportAt: 0 };
   const TOOL_KEYS = ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal']; // never letters: WASD/E are in the player's hands
   const $ = (id) => document.getElementById(id);
@@ -33,6 +33,13 @@
       if (UI.mode === 'title') {
         if (e.target.closest('a')) return; // the manual link opens in a new tab; do not start a run
         if (e.target.closest('[data-act="swap"]')) { UI.toggleSwap(); return; }
+        // the avatar picker: a thumbnail picks that one, the big preview the next; none of it starts a run
+        const who = e.target.closest('.who');
+        if (who) {
+          const pick = e.target.closest('[data-look]');
+          if (pick) pickLook(pick.dataset.look); else if (e.target.closest('.big')) stepLook(1);
+          return;
+        }
         // a project card selects on first click and starts on the second; anywhere else starts the selected one
         const card = e.target.closest('[data-proj]');
         if (card && card.dataset.proj !== UI.project) { pickProject(card.dataset.proj); return; }
@@ -47,7 +54,7 @@
   UI.toggleSwap = function () {
     UI.swap = !UI.swap;
     hooks.setSwap(UI.swap);
-    if (UI.mode === 'title') $('full').innerHTML = titleHTML();
+    if (UI.mode === 'title') renderTitle();
     else if (UI.mode === 'help') renderHelp();
     DH.Audio.sfx('ui');
   };
@@ -222,7 +229,7 @@
     if (mode === 'report') UI.reportAt = performance.now();
     const ov = $('overlay'), full = $('full');
     ov.classList.add('hidden'); full.classList.add('hidden');
-    if (mode === 'title' || mode === 'report') { full.classList.remove('hidden'); full.innerHTML = mode === 'title' ? titleHTML() : reportHTML(); if (mode === 'report') drawReportGraph(); }
+    if (mode === 'title' || mode === 'report') { full.classList.remove('hidden'); if (mode === 'title') renderTitle(); else { full.innerHTML = reportHTML(); drawReportGraph(); } }
     else {
       ov.classList.remove('hidden');
       if (mode === 'registry') { regSel = Math.min(regSel, Math.max(0, game.run.offers.length - 1)); renderRegistry(); }
@@ -460,13 +467,30 @@
   }
 
   // ---- title + report
-  function pickProject(id) { UI.project = id; DH.Audio.sfx('ui'); $('full').innerHTML = titleHTML(); }
+  function pickProject(id) { UI.project = id; DH.Audio.sfx('ui'); renderTitle(); }
+  function pickLook(id) { hooks.setLook(id); DH.Audio.sfx('ui'); renderTitle(); }
+  function stepLook(d) {
+    const ids = Object.keys(AVATARS);
+    pickLook(ids[(ids.indexOf(Rn.look) + d + ids.length) % ids.length]);
+  }
+  function renderTitle() {
+    $('full').innerHTML = titleHTML();
+    // each canvas is 12x13 and scaled up by CSS, so a picture costs one small draw when it changes
+    $('full').querySelectorAll('canvas[data-av]').forEach((cv) => cv.getContext('2d').drawImage(DH.Sprites.avatar(cv.dataset.av, 0), 0, 0));
+  }
+  const avatarCanvas = (id, cls) => `<canvas class="${cls}" data-av="${id}" width="12" height="13"></canvas>`;
+  function whoHTML() {
+    const a = AVATARS[Rn.look];
+    return `<div class="who">${avatarCanvas(Rn.look, 'big')}
+      <div class="id"><div class="lbl">WHO ARE YOU?</div><h3>${esc(a.name)}</h3><p>${esc(a.blurb)}</p><div class="lbl"><kbd>▲</kbd> <kbd>▼</kbd> or click to choose</div></div>
+      <div class="thumbs">${Object.keys(AVATARS).map((id) => `<div class="th${id === Rn.look ? ' sel' : ''}" data-look="${id}" title="${esc(AVATARS[id].name)}">${avatarCanvas(id, '')}</div>`).join('')}</div></div>`;
+  }
   UI.cheats = {};
   const cheatLine = () => [UI.cheats.iddqd && '<b>IDDQD</b> nothing can hurt you', UI.cheats.idkfa && '<b>IDKFA</b> no clock, no freeze, no boss']
     .filter(Boolean).concat(UI.cheats.iddqd || UI.cheats.idkfa ? ['runs are not recorded'] : []).join(' · ');
   function titleHTML() {
     const m = hooks.meta();
-    return `<h1 id="title-logo">DEPENDENCY<br><span>HELL</span></h1>
+    return `${whoHTML()}<h1 id="title-logo">DEPENDENCY<br><span>HELL</span></h1>
       <div class="tagline">An action roguelite about surviving the software you installed.</div>
       <div class="pitch">Every package is a power. Every package is also a dungeon: its dependency tree becomes rooms you must clear before the pager finds them. ${UI.cheats.idkfa ? 'Nothing to ship and nobody waiting. Look around for as long as you like.' : 'Ship three features before the release train leaves. Production will audit whatever you built.'}</div>
       ${cheatLine() ? `<div class="cheats">${cheatLine()}</div>` : ''}
@@ -502,6 +526,11 @@
     const c = cv.getContext('2d');
     c.setTransform(2, 0, 0, 2, 0, 0);
     Rn.drawGraph(c, game, 460, 210, { pkgLabels: true, t: 0 });
+    // who did this: the top left corner is always clear, because only app and prod are over there
+    c.imageSmoothingEnabled = false;
+    c.drawImage(DH.Sprites.avatar(Rn.look, 0), 10, 8, 36, 39);
+    c.fillStyle = '#8fb8b2'; c.font = '10px ui-monospace, Menlo, monospace'; c.textAlign = 'left';
+    AVATARS[Rn.look].name.split(' ').forEach((w, i) => c.fillText(w, 10, 59 + i * 11));
   }
 
   // ------------------------------------------------------------------ input
@@ -556,6 +585,8 @@
         if (code === 'Enter' || code === 'Space') hooks.newRun(UI.project);
         else if (code === 'ArrowRight' || code === 'KeyD') pickProject(ids[(i + 1) % ids.length]);
         else if (code === 'ArrowLeft' || code === 'KeyA') pickProject(ids[(i + ids.length - 1) % ids.length]);
+        else if (code === 'ArrowDown' || code === 'KeyS') stepLook(1);
+        else if (code === 'ArrowUp' || code === 'KeyW') stepLook(-1);
         else if (/^Digit[1-9]$/.test(code) && ids[+code.slice(5) - 1]) pickProject(ids[+code.slice(5) - 1]);
         else if (code === 'KeyM') window.open('manual.html', '_blank', 'noopener');
       } else if (performance.now() - UI.reportAt > 700) {

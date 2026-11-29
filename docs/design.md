@@ -101,6 +101,17 @@ your fire. Sprawl summons it, so before this it was the real reason big-tree pac
 against 13–23% for the others. Now about 40%, most of the gap being prod striking more unvetted
 nodes in a sprawling graph, which is the point.
 
+## Avatars
+
+Choosing an avatar on the title screen changes looks only. The sim never reads it, and the hitbox
+is the same for everyone. Names and descriptions are in `AVATARS` (`js/content.js`), and art is in
+`js/sprites.js` (`av_<id>0` and `av_<id>1`). The choice is saved as `look` in `dephell.meta`, and
+shown on the report and in the manual. An avatar that no longer exists falls back to the first one.
+The rules for the art, and what comes next, are in `docs/avatars-and-classes.md`.
+
+To change one, edit its two grids, look at the `avatars` and `lineup` shots, and run the self-test.
+Keep its id, because that is what players' browsers have saved.
+
 ## Cheats
 
 Two codes, independent of each other and of the project. By tradition the docs and the manual do

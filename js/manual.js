@@ -1,9 +1,9 @@
 // Fills manual.html's reference sections (data-gen="...") from the game's own data, so the manual
-// cannot drift from the game: packages, dependencies, enemies, bosses, tools and projects all come
+// cannot drift from the game: packages, dependencies, enemies, bosses, tools, projects and avatars all come
 // from js/content.js, prose about them from js/manual-copy.js, art from js/sprites.js.
 (function () {
   const DH = window.DH;
-  const { PACKAGES, DEPS, ENEMIES, BOSSES, TOOLS, PROJECTS, ECO, TUNE } = DH.content;
+  const { AVATARS, PACKAGES, DEPS, ENEMIES, BOSSES, TOOLS, PROJECTS, ECO, TUNE } = DH.content;
   const SP = DH.Sprites, G = DH.Graph, COPY = DH.manualCopy;
 
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -117,6 +117,11 @@
     }).join('');
   }
 
+  function avatars() {
+    return Object.keys(AVATARS).map((id) => `<div class="entry avatar"><div class="art" data-avatar="${id}"></div><div class="txt">
+      <h3>${esc(AVATARS[id].name)}</h3><p>${esc(AVATARS[id].blurb)}</p></div></div>`).join('');
+  }
+
   function treeText(id) {
     const pv = G.preview(G.make(), id);
     const lines = pv.tree.slice(1).filter((n) => !n.repeat).map((n) => `${'&nbsp;&nbsp;'.repeat(n.depth - 1)}&#9492;&nbsp;${esc(n.name)}${riskMark(n.risk)}${n.flag ? ` <span class="flag">${esc(FLAG[n.flag] || n.flag)}</span>` : ''}`);
@@ -172,9 +177,11 @@
   fill('bosses', bosses());
   fill('tools', tools());
   fill('projects', projects());
+  fill('avatars', avatars());
   fill('packages', packages());
   fill('deps', deps());
   document.querySelectorAll('[data-enemy]').forEach((el) => el.appendChild(canvas(40, 28, (ctx) => drawEnemy(ctx, el.dataset.enemy, 20, 14))));
   document.querySelectorAll('[data-boss]').forEach((el) => el.appendChild(canvas(48, 48, (ctx) => blit(ctx, SP.get('boss', bossSwap(el.dataset.boss)), 24, 24))));
+  document.querySelectorAll('[data-avatar]').forEach((el) => el.appendChild(canvas(18, 17, (ctx) => blit(ctx, SP.avatar(el.dataset.avatar, 0), 9, 8.5))));
   document.documentElement.classList.add('ready');
 })();

@@ -38,6 +38,8 @@
     if (m.runs && !Object.keys(m.proj).length) m.proj.greenfield = { runs: m.runs, wins: m.wins, best: m.best };
     return m;
   };
+  // the first of these that is a real avatar, else the default (a saved one may have been removed since)
+  const startLook = (...ids) => ids.find((id) => Object.prototype.hasOwnProperty.call(DH.content.AVATARS, id)) || Object.keys(DH.content.AVATARS)[0];
   function recordEnd(won) {
     if (botMode || game.run.god || game.run.explore) return; // the autoplayer's runs and cheat runs are not the player's
     const m = meta();
@@ -529,8 +531,33 @@
         const px = (id, f) => DH.Sprites.avatar(id, f).toDataURL();
         check('every avatar looks different, and both frames differ', new Set(ids.map((id) => px(id, 0))).size === ids.length && ids.every((id) => px(id, 0) !== px(id, 1)));
         check('an unknown look falls back to the first avatar', ['nope', 'toString', undefined].every((id) => px(id, 0) === px(ids[0], 0)));
+        const SPcopy = (id) => { const cv = document.createElement('canvas'); cv.width = 12; cv.height = 13; cv.getContext('2d').drawImage(DH.Sprites.avatar(id, 0), 0, 0); return cv.toDataURL(); };
+        const hooksLook = (id) => document.querySelector(`.who [data-look="${id}"]`).click();
         const look0 = Render.look, play = (id) => { Render.look = id; const g = S.newGame(0x2F); Render.draw(g, 1); for (let i = 0; i < 60; i++) S.step(g, STEP, { mx: 1, my: 0 }); return JSON.stringify([g.player.x, g.player.y, g.player.r, g.stats]); };
         check('the look changes nothing in the sim', new Set(ids.map(play)).size === 1);
+        Render.look = look0;
+        // the picker on the title screen
+        const others = () => { const m = Object.assign({}, store.get()); delete m.look; return JSON.stringify(m); };
+        const run0 = game, others0 = others(), click = (sel) => document.querySelector(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        UI.open('title');
+        click('.who [data-look="goblin"]');
+        check('clicking a thumbnail picks it, shows its name and saves it', Render.look === 'goblin' && meta().look === 'goblin' && /Security Goblin/.test(document.querySelector('.who h3').textContent) && document.querySelector('.th.sel').dataset.look === 'goblin');
+        click('.who .big');
+        check('clicking the big picture picks the next one', Render.look === ids[ids.indexOf('goblin') + 1]);
+        click('.who p');
+        check('no click in the picker starts a run', UI.mode === 'title' && game === run0);
+        click('.who [data-look="' + ids[0] + '"]');
+        const seen = ['ArrowUp', 'ArrowDown', 'KeyS', 'KeyW'].map((k) => { UI.key(k, {}); return Render.look; });
+        check('up/down and W/S step through them and wrap', seen.join() === [ids[ids.length - 1], ids[0], ids[1], ids[0]].join(), seen.join());
+        check('the big picture is the chosen avatar', document.querySelector('.who .big').toDataURL() === SPcopy(Render.look));
+        UI.key('ArrowRight', {});
+        check('choosing a project keeps the avatar, and redraws its picture', document.querySelector('.who .big').toDataURL() === SPcopy(Render.look));
+        UI.key('ArrowLeft', {});
+        check('picking changes no record or other setting', others() === others0);
+        check('on loading: ?look, then the saved one, then the default', startLook('wizard', 'goblin') === 'wizard' && startLook(null, 'goblin') === 'goblin' && startLook('nope', 'removed') === ids[0] && startLook(null, undefined) === ids[0]);
+        hooksLook('shepherd');
+        UI.key('Enter', {});
+        check('Enter starts a run with the chosen avatar', game !== run0 && game.run.phase === 'run' && !UI.mode && Render.look === 'shepherd');
         Render.look = look0;
       }
       check('the self-test left the real saved data alone', readSaved() === real0 && JSON.stringify(store.get()) !== real0);
@@ -543,10 +570,11 @@
 
   // ------------------------------------------------------------------ boot
   Render.init(canvas);
-  UI.init({ newRun: (project) => newRun(null, project), meta, setSwap: (v) => { const m = meta(); m.swap = v; store.set(m); } });
+  UI.init({ newRun: (project) => newRun(null, project), meta, setSwap: (v) => { const m = meta(); m.swap = v; store.set(m); },
+    setLook: (id) => { Render.look = id; const m = meta(); m.look = id; store.set(m); } });
   UI.swap = !!meta().swap;
   UI.project = DH.content.PROJECTS[params.get('project')] ? params.get('project') : DH.content.PROJECTS[meta().last] ? meta().last : 'greenfield';
-  if (Object.keys(DH.content.AVATARS).includes(params.get('look'))) Render.look = params.get('look');
+  Render.look = startLook(params.get('look'), meta().look); // ?look previews one without saving it
   UI.cheats = cheats;
   UI.bot = botMode;
   fit();

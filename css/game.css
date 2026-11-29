@@ -136,6 +136,14 @@ b { font-weight: 700; }
 #title-logo span { color: var(--red); text-shadow: 0 0 44px rgba(255, 77, 94, .55), 8px 8px 0 #4a0f18; }
 .tagline { font-size: 34px; color: var(--white); margin: 32px 0 12px; } .pitch { color: #8fd0c8; max-width: 1520px; font-size: 27px; }
 .cheats { margin-top: 20px; font-size: 26px; color: var(--amber); } .cheats b { color: var(--white); letter-spacing: 3px; font-weight: 400; }
+.who { position: absolute; right: 108px; top: 64px; width: 728px; display: grid; grid-template-columns: 264px 1fr; gap: 20px 32px; }
+.who canvas { image-rendering: pixelated; display: block; }
+.who .big { width: 216px; height: 234px; padding: 20px; box-sizing: content-box; border: 2px solid var(--line); background: #071215; cursor: pointer; }
+.who .id { align-self: center; } .who h3 { margin: 10px 0 8px; font-size: 36px; font-weight: 400; color: var(--cyan); letter-spacing: 1px; line-height: 1.15; }
+.who p { margin: 0 0 16px; font-size: 25px; color: #a8e0d8; line-height: 1.35; } .who .lbl { font-size: 22px; color: var(--dim); letter-spacing: 1px; }
+.who .thumbs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+.who .th { border: 2px solid var(--line); background: #071215; padding: 14px 0; display: flex; justify-content: center; cursor: pointer; }
+.who .th canvas { width: 72px; height: 78px; } .who .th.sel { border-color: var(--cyan); background: #0a1c20; } .who .th:hover, .who .big:hover { border-color: var(--cyan); }
 .start { margin-top: 40px; font-size: 40px; color: var(--green); animation: blink 1s steps(2) infinite; }
 .start span { color: var(--dim); font-size: 26px; margin-left: 36px; }
 .projects { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 40px; }

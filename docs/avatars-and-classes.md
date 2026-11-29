@@ -1,6 +1,6 @@
 # Avatars and player classes (planned)
 
-Started 2026-11-29. Stage 0 is built, and stage 1 has started. Tick tasks off as they land, and move finished rules
+Started 2026-11-29. Stages 0 and 1 are built, except that Mary has not tried the picker yet. Tick tasks off as they land, and move finished rules
 into `docs/design.md`, which describes only what exists.
 
 The goal is for players to choose who they are. At first that is only how they look, which some
@@ -74,7 +74,7 @@ decide what you start with, so a class should not be just a starting kit.
 
 ## Stage 1: choose an avatar (medium)
 
-- [ ] **1.1** (drawn, waiting for the owner's review) Draw five more bodies, with clearly different
+- [x] **1.1** (approved by the owner; Mary's feedback may still change some) Draw five more bodies, with clearly different
       outlines. Leave room for the badge (rule 6). No hats, which would clash with stage 2's
       headgear. The gun is drawn separately, so leave room for it. They are:
       - **PID 1**: a chip with pins and a "1" on its screen
@@ -83,16 +83,16 @@ decide what you start with, so a class should not be just a starting kit.
       - **Ancient Unix Wizard**: bald, with frizzy side hair, a long beard and suspenders. No robe,
         staff or horned shapes
       - **Build Shepherd**: a cloak and a crook
-- [ ] **1.2** Title-screen picker in the empty space at the top right: a large preview, name and
-      description. Up/Down or W/S changes it (all free there; A/D, Left/Right, digits, Enter, Space,
+- [x] **1.2** Title-screen picker in the empty space at the top right: a large preview, name and
+      description, with all six as thumbnails so every choice is visible. Up/Down or W/S changes it (all free there; A/D, Left/Right, digits, Enter, Space,
       K, M and N are taken). Clicking the preview also changes it. A click elsewhere on the title
       can start a run, so the picker needs its own exception.
-- [ ] **1.3** Save the choice as `look` and use it in the next run. Show the avatar on the report.
-- [ ] **1.4** Add an avatar page to the manual, generated from `AVATARS`. The cover keeps The Resolver.
+- [x] **1.3** Save the choice as `look` and use it in the next run. Show the avatar on the report.
+- [x] **1.4** Add an avatar section to the manual (chapter 2), generated from `AVATARS`. The cover keeps The Resolver.
 - [x] **1.5** Add a `lineup` shot: every avatar, normal and hurt, beside every enemy, a bullet, a
       drone and an orbital. Add `--look=ID` to `tools/shots.js`. The `avatars` shot is a zoomed-in
       sheet for reviewing art, and `?look=ID` previews one in the game.
-- [ ] **1.6** Self-tests: keyboard and mouse both work, clicking the picker does not start a run, the
+- [x] **1.6** Self-tests: keyboard and mouse both work, clicking the picker does not start a run, the
       choice survives a reload, unknown ids fall back, and records and other settings are unchanged.
 
 **Done when** everyone in `lineup` can be told apart at normal size, the fingerprint is identical,

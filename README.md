@@ -27,8 +27,9 @@ reference pages (packages, dependencies, enemies, bosses, tools, projects) are g
 | Map + fast travel | `Tab` |
 | Feature flag / rollback (if owned) | `Q` / `R` |
 | Help / sound | `H` / `N` |
+| Choose your avatar (looks only) | `Up` / `Down` or `W` / `S` on the title screen, or click |
 
-URL options: `?seed=HEX` replays a seed, `?project=greenfield|monolith|template|weekend` preselects a starting project, `?bot=1` lets the autoplayer play while you watch.
+URL options: `?seed=HEX` replays a seed, `?project=greenfield|monolith|template|weekend` preselects a starting project, `?look=resolver|pid1|cursor|goblin|wizard|shepherd` previews an avatar without saving it, `?bot=1` lets the autoplayer play while you watch.
 
 ## Layout
 
