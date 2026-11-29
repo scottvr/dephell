@@ -495,7 +495,7 @@
       <div class="stats">${r.stats.map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('')}</div>
       <h4>TIMELINE</h4><div class="tl">${r.timeline.map((e) => `<div class="${e.bad ? 'bad' : e.good ? 'good' : ''}"><i>${e.t}</i> ${esc(e.text)}</div>`).join('')}</div></div>`;
     return `<div class="report${r.won ? ' won' : ''}">${left}${right}<div class="grade" style="color:${r.won ? '#5bff8a' : '#ff4d5e'}">${r.grade}</div>
-      <div class="again">▶ ENTER — NEXT SPRINT <span data-act="projects">C — change project</span></div><div class="seed">${esc(PROJECTS[game.run.project].name.toLowerCase())} · ${r.cheats.length ? r.cheats.join(' + ') + ' · not recorded' : 'run #' + m.runs} · seed ${r.seed} · ${esc(r.identity)}</div></div>`;
+      <div class="again">▶ ENTER — NEXT SPRINT <span data-act="projects">C — change project</span></div><div class="seed">${esc(PROJECTS[game.run.project].name.toLowerCase())} · ${r.cheats.length || UI.bot ? (UI.bot ? ['autoplayer'] : []).concat(r.cheats).join(' + ') + ' · not recorded' : 'run #' + m.runs} · seed ${r.seed} · ${esc(r.identity)}</div></div>`;
   }
   function drawReportGraph() {
     const cv = $('report-graph');

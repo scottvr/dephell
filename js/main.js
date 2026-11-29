@@ -19,9 +19,16 @@
   const cheats = readCheats(params);
 
   // ------------------------------------------------------------------ persistence
+  const readSaved = () => { try { return localStorage.getItem('dephell.meta') || '{}'; } catch (e) { return '{}'; } };
+  // ?bot, ?shot and ?selftest read the player's saved data but only ever write to a copy in memory:
+  // the code under test still runs, and nothing it does outlives the page
+  let sandbox = botMode || params.get('shot') || params.get('selftest') ? readSaved() : null;
   const store = {
-    get() { try { return JSON.parse(localStorage.getItem('dephell.meta') || '{}'); } catch (e) { return {}; } },
-    set(m) { try { localStorage.setItem('dephell.meta', JSON.stringify(m)); } catch (e) { /* private mode */ } },
+    get() { try { return JSON.parse(sandbox || readSaved()); } catch (e) { return {}; } },
+    set(m) {
+      if (sandbox) { sandbox = JSON.stringify(m); return; }
+      try { localStorage.setItem('dephell.meta', JSON.stringify(m)); } catch (e) { /* private mode */ }
+    },
   };
   const meta = () => {
     const m = Object.assign({ runs: 0, wins: 0, best: '', proj: {}, last: 'greenfield' }, store.get());
@@ -30,7 +37,7 @@
     return m;
   };
   function recordEnd(won) {
-    if (game.run.god || game.run.explore) return; // cheat runs leave the records alone
+    if (botMode || game.run.god || game.run.explore) return; // the autoplayer's runs and cheat runs are not the player's
     const m = meta();
     const pj = (m.proj[game.run.project] = Object.assign({ runs: 0, wins: 0, best: '' }, m.proj[game.run.project]));
     m.runs++;
@@ -269,6 +276,7 @@
       const p = game.player, dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) || 1;
       return Object.assign({ mx: dx / d, my: dy / d }, extra || {});
     }, 900, until);
+    const real0 = readSaved(), runs0 = meta().runs;
     try {
       newRun(0xC0FFEE);
       check('boot: hub, no overlay', game.run.cur === 'app' && !UI.mode);
@@ -342,6 +350,7 @@
       game.run.stability = 1; game.player.inv = 0;
       stepWith(() => ({ mx: 0, my: 0 }), 60 * 30, () => game.run.phase === 'lost');
       check('death ends the run', game.run.phase === 'lost');
+      check('...and is recorded (in the self-test, only in memory)', meta().runs === runs0 + 1);
       UI.open('report');
       check('postmortem renders', !!document.querySelector('.report') && document.querySelector('.report h2').textContent === 'POSTMORTEM');
       check('postmortem says what to try next', [...document.querySelectorAll('.report h4')].some((h) => h.textContent === 'NEXT SPRINT, TRY'));
@@ -456,6 +465,7 @@
         UI.open('title');
         check('...and shows nothing when none are', !document.querySelector('.cheats'));
       }
+      check('the self-test left the real saved data alone', readSaved() === real0 && JSON.stringify(store.get()) !== real0);
     } catch (e) { out.push('FAIL exception: ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e)); }
     const pre = document.createElement('pre');
     pre.id = 'selftest';
@@ -469,6 +479,7 @@
   UI.swap = !!meta().swap;
   UI.project = DH.content.PROJECTS[params.get('project')] ? params.get('project') : DH.content.PROJECTS[meta().last] ? meta().last : 'greenfield';
   UI.cheats = cheats;
+  UI.bot = botMode;
   fit();
   if (params.get('selftest')) selftest();
   else if (params.get('shot')) shot(params.get('shot'));
