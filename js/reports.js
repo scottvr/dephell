@@ -43,7 +43,7 @@
       const n = 9, pick = ev.length <= n ? ev : Array.from({ length: n - 2 }, (_, i) => ev[Math.floor((i * (ev.length - 2)) / (n - 2))]).concat(ev.slice(-2));
       return pick.map((e) => ({ t: T(e), text: e.text, bad: e.kind === 'incident', good: e.kind !== 'incident' && e.kind !== 'install' }));
     }
-    const keep = ['install', 'incident', 'conflict', 'hotfix', 'shim', 'pin', 'hardened', 'averted', 'freeze', 'deploy', 'strike', 'held', 'rollback', 'uninstall', 'resolved', 'grew', 'death', 'win', 'complete', 'clockout'];
+    const keep = ['install', 'incident', 'conflict', 'hotfix', 'shim', 'pin', 'hardened', 'averted', 'freeze', 'deploy', 'strike', 'held', 'rollback', 'uninstall', 'resolved', 'grew', 'death', 'win', 'complete', 'clockout', 'extra'];
     let ev = f.log.filter((e) => keep.includes(e.kind));
     const bad = ['incident', 'conflict', 'strike', 'death', 'hotfix', 'grew'];
     if (ev.length > max) {
@@ -133,7 +133,7 @@
       });
       s += ' At the time, ' + parts.join('; ') + '.';
       if (incidentNode && incidentNode.yanked) s += ` ${incidentNode.name} had been vetted; its author unpublished it anyway. Only a pin (vendoring a copy) stops that.`;
-      else if (incidentNode) s += ` ${incidentNode.name} ${incidentNode.bornTick === 0 && run.project !== 'greenfield' ? 'came with the project' : 'arrived at ' + T({ tick: incidentNode.bornTick, left: run.explore ? null : run.ticksTotal - incidentNode.bornTick })} and was never vetted.`;
+      else if (incidentNode) s += ` ${incidentNode.name} ${incidentNode.bornTick === 0 && run.project !== 'greenfield' ? 'came with the project' : 'arrived at ' + T({ tick: incidentNode.bornTick, left: run.explore ? null : run.ticksTotal - incidentNode.bornTick })} and was never vetted.` + (incidentNode.byClass ? ` It came with the ${DH.content.CLASSES[incidentNode.byClass].name} class.` : '');
     } else if (Object.keys(d.suppressed).length) {
       const lib = Object.values(d.suppressed)[0];
       s += ` ${list(Object.keys(d.suppressed).map((p) => nodes[p].name))} had failed to load because of the unresolved ${lib} version conflict.`;
@@ -186,13 +186,14 @@
     const common = {
       seed: DH.seedToCode(run.seed), identity: identity(f), architecture: architecture(f),
       timeline: timeline(f, 12),
+      preview: DH.content.CLASSES[run.cls].preview ? DH.content.CLASSES[run.cls].name + ' preview' : '',
       cheats: [run.god && 'IDDQD', run.explore && 'IDKFA'].filter(Boolean),
       stats: [
         ['Bugs patched', s.kills], ['Rooms cleared', s.rooms], ['Nodes in graph', f.ids.length + 1],
         ['Vetted / unvetted', `${f.vetted.length} / ${f.unvetted.length + f.down.length}`],
         ['Incidents / averted', `${s.incidents} / ${s.averted}`], ['Technical debt', `${Math.round(run.debt)} (${debtLabel(run.debt)})`],
         ['Time', `${mins}:${secs}`],
-      ],
+      ].concat(run.cls === Object.keys(DH.content.CLASSES)[0] ? [] : [['Class', DH.content.CLASSES[run.cls].name]]),
     };
     const ungraded = common.cheats.length > 0; // a cheat run is not recorded, so it is not graded either
     if (run.phase === 'done') {

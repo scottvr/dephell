@@ -25,6 +25,7 @@
     // ?idkfa: a run with no clock has no natural ceiling, so fights stop getting harder about where a
     // normal sprint ends, and app shows only as many east doors as fit (the map reaches the rest)
     explore: { tick: 14, packages: 5, debtLevel: 2, doors: 6 },
+    security: { orbitals: 1 }, // the Security class, while its agent is vetted
   };
 
   // ---------------------------------------------------------------- base player stats
@@ -95,6 +96,7 @@
     tokenizer: D('tokenizer', 1, 'ai', 'Counts things. You are charged per thing.'),
     'gpu-driver': D('gpu-driver', 3, 'ai', "Works on the maintainer's machine.", { flag: 'abandoned' }),
     'telemetry-sdk': D('telemetry-sdk', 2, 'ai', "Collects 'anonymous' usage data.", { flag: 'license' }),
+    'endpoint-agent': D('endpoint-agent', 3, 'enterprise', 'Protects everything by being under everything.', { cls: 'security' }),
   };
 
   // ---------------------------------------------------------------- packages
@@ -331,6 +333,21 @@
     },
   };
 
+  // ---------------------------------------------------------------- classes
+  // One rule for the whole run: a power you can see in a fight, and a cost in the graph (the rules are
+  // in sim.js). Not a look: any avatar can have any class. The first is the default, with no rule.
+  // A `preview` class is only reachable with ?class=ID, and its runs are not recorded.
+  // `badge` is the 3x3 employee badge drawn on the player; each needs its own shape.
+  const CLASSES = {
+    generalist: { name: 'Generalist', power: 'No special rule. The game as designed.', cost: '', badge: '' },
+    security: {
+      name: 'Security', badge: '####.#.#.', preview: true,
+      power: 'While your endpoint agent is vetted, an orbital circles you. It hits enemies and blocks bullets.',
+      cost: 'Each registry restock, the agent updates itself and must be vetted again. If it goes down, every package does.',
+      agent: 'endpoint-agent', // its dependency; only this class has it
+    },
+  };
+
   // ---------------------------------------------------------------- avatars
   // Looks only: the sim never reads these. Art is in sprites.js (ART['av_' + id + frame]); the first
   // entry is the default. `idleFps` alternates the two frames while standing still.
@@ -366,5 +383,5 @@
   };
   const OUTLINES = { off: { name: 'No outline' }, on: { name: 'Bright outline' } };
 
-  DH.content = { TUNE, AVATARS, TINTS, HATS, OUTLINES, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
+  DH.content = { TUNE, CLASSES, AVATARS, TINTS, HATS, OUTLINES, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
 })();

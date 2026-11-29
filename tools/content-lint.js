@@ -5,7 +5,7 @@
 const path = require('path');
 globalThis.window = globalThis;
 for (const f of ['rng', 'content', 'graph', 'sprites', 'manual-copy']) require(path.join(__dirname, '..', 'js', f + '.js'));
-const { AVATARS, TINTS, HATS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
+const { CLASSES, AVATARS, TINTS, HATS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
 const SP = globalThis.DH.Sprites; // only its palette data: nothing here draws
 
 // Text has to fit its UI slot: registry card, sidebar line, room subtitle.
@@ -101,13 +101,26 @@ for (const [id, p] of Object.entries(PACKAGES)) {
   if (!tree.size && !(p.grows || []).length && p.flag !== 'unpublish' && p.debt < 10) warn(id, 'no tree: vetted the moment it ships, so its risk costs nothing; needs debt, a tree, or to grow one');
   names.push([id, p.name.replace(/@.*/, '')]);
 }
-for (const id in DEPS) if (!used.has(id) && id !== 'runtime' && id !== 'stdlib') warn(id, 'dependency is not in any package tree');
+for (const id in DEPS) if (!used.has(id) && id !== 'runtime' && id !== 'stdlib' && !DEPS[id].cls) warn(id, 'dependency is not in any package tree');
 
 // ---------------------------------------------------------------- avatars (art is checked by the self-test)
 for (const [id, a] of Object.entries(AVATARS)) {
   tooLong('avatar ' + id, 'name', a.name, 20);
   tooLong('avatar ' + id, 'blurb', a.blurb, 56);
 }
+
+// ---------------------------------------------------------------- classes
+Object.entries(CLASSES).forEach(([id, c], i) => {
+  const who = 'class ' + id;
+  tooLong(who, 'name', c.name, 16);
+  tooLong(who, 'power', c.power, 120);
+  if (i) tooLong(who, 'cost', c.cost, 130);
+  if (i === 0) { if (c.cost || c.badge) err(who, 'the default class has no cost and no badge'); return; }
+  if (!c.power || !c.cost) err(who, 'a class needs both a power and a cost');
+  if (!/^[#.]{9}$/.test(c.badge || '') || !c.badge.includes('#')) err(who, 'needs a 3x3 badge');
+  if (Object.values(CLASSES).some((o) => o !== c && o.badge === c.badge)) err(who, 'its badge has the same shape as another class');
+  if (c.agent && (!DEPS[c.agent] || DEPS[c.agent].cls !== id)) err(who, `its agent '${c.agent}' must be a dependency with cls: '${id}'`);
+});
 
 // ---------------------------------------------------------------- body colors
 // The player must never be easier to mistake for a bullet than in the default color, for anyone.

@@ -50,6 +50,7 @@
       if (n.state === 'down') s += 100 + G.dependents(g, id).size * 5;
       if (id === run.pager.target && game.stats.obs >= 2) s += 60;
       if (n.kind === 'pkg') s += 40;
+      if (n.byClass) s += 50; // Security: the orbitals are dark until the agent is vetted again
       s += n.risk * 3 - n.depth;
       if (policy.hubs) s += pkgsOn(id) * 4; // experimental: protect hubs first
       return s;
@@ -147,7 +148,7 @@
   // Run a whole game headlessly. Returns a summary.
   Bot.play = function (seed, policy, maxSeconds) {
     const S = DH.Sim;
-    const game = S.newGame(seed, policy && policy.project, policy && policy.cheats);
+    const game = S.newGame(seed, policy && policy.project, Object.assign({}, policy && policy.cheats, { cls: policy && policy.cls }));
     const dt = 1 / 60;
     const limit = (maxSeconds || (game.run.explore ? 7200 : 1800)) / dt;
     let steps = 0, idle = 0;

@@ -155,7 +155,7 @@
       for (const d of closureOf(PACKAGES[id].deps)) (usedBy[d] = usedBy[d] || []).push(short);
       for (const d of closureOf(PACKAGES[id].grows || [])) if (!(usedBy[d] || []).includes(short)) (usedBy[d] = usedBy[d] || []).push(short + ' (grows into it)');
     }
-    const rows = Object.keys(DEPS).sort((a, b) => DEPS[a].name.localeCompare(DEPS[b].name)).map((id) => {
+    const rows = Object.keys(DEPS).filter((id) => !DEPS[id].cls).sort((a, b) => DEPS[a].name.localeCompare(DEPS[b].name)).map((id) => {
       const d = DEPS[id], ecoMix = ECO[d.eco] || {};
       const bugs = Object.keys(ecoMix).sort((a, b) => ecoMix[b] - ecoMix[a]).map((k) => ENEMIES[k].name);
       return `<tr><td class="nm">${esc(d.name)}${riskMark(d.risk)}${d.flag ? `<br><span class="flag">${esc(FLAG[d.flag] || d.flag)}</span>` : ''}</td>

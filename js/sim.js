@@ -2,7 +2,7 @@
 // same code runs in the browser and under node (tools/bot-run.js) for headless playtests.
 (function () {
   const DH = (window.DH = window.DH || {});
-  const { TUNE, BASE_STATS, PACKAGES, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES } = DH.content;
+  const { TUNE, CLASSES, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES } = DH.content;
   const Graph = DH.Graph;
   const S = {};
 
@@ -64,7 +64,8 @@
   }
 
   // cheats (URL options, off by default, independent): iddqd = nothing hurts you; idkfa = no clock, no
-  // freeze, no boss, just the graph. A run with either on is not recorded.
+  // freeze, no boss, just the graph. A run with either on is not recorded. `cheats.cls` is not a cheat:
+  // it is the player's class.
   S.newGame = function (seed, projectId, cheats) {
     cheats = cheats || {};
     const project = PROJECTS[projectId] ? projectId : 'greenfield';
@@ -72,6 +73,7 @@
     const ticks = pj.ticks || TUNE.ticksTotal, restock = pj.restock || TUNE.restockEvery;
     const run = {
       project, ticksTotal: ticks, restockEvery: restock, god: !!cheats.iddqd, explore: !!cheats.idkfa, allDone: false,
+      cls: Object.prototype.hasOwnProperty.call(CLASSES, cheats.cls) ? cheats.cls : Object.keys(CLASSES)[0], classOrbs: 0,
       seed: seed >>> 0, rng: DH.makeRng(seed), crng: DH.makeRng((seed ^ 0x9e3779b9) >>> 0), tick: 0, ticksLeft: ticks, time: 0,
       stability: TUNE.stability, maxStability: TUNE.stability, commits: pj.commits != null ? pj.commits : 3, debt: 0, obsBase: pj.obs || 1,
       graph: Graph.make(), cur: 'app', offers: [], offerTaken: false, restockIn: restock,
@@ -88,6 +90,7 @@
     };
     if (run.explore) log(game, 'start', `run started: ${pj.name.toLowerCase()}, nothing to ship`);
     else log(game, 'start', project === 'greenfield' ? 'run started: ship v1.0' : `run started: ${pj.name.toLowerCase()}, ship v1.0`);
+    if (run.cls !== Object.keys(CLASSES)[0]) log(game, 'class', `class: ${CLASSES[run.cls].name}`);
     if (run.god) log(game, 'cheat', 'IDDQD: nothing can hurt you (run not recorded)');
     if (run.explore) log(game, 'cheat', 'IDKFA: no clock, no freeze, no boss (run not recorded)');
     // What the project hands you: packages already in the graph, some already shipped, none of it vetted.
@@ -101,6 +104,7 @@
     }
     if (pj.debt) addDebt(game, pj.debt, 'the previous team');
     Object.assign(run.tools, pj.tools || {});
+    installAgent(game);
     rollOffers(game);
     enterNode(game, 'app', null);
     return game;
@@ -115,6 +119,38 @@
     if (pool.length < 3) pool = all.filter((p) => !have.has(p));
     run.offers = run.rng.shuffle(pool).slice(0, 3);
     run.offerTaken = false;
+  }
+
+  // ------------------------------------------------------------------ class: Security
+  // Power: an orbital while the agent is vetted. Every change is logged with its reason.
+  function securityOrbitals(game) {
+    const run = game.run, agent = run.graph.nodes[CLASSES.security.agent];
+    const n = agent && agent.state === 'vetted' ? TUNE.security.orbitals : 0;
+    if (n !== run.classOrbs) {
+      log(game, 'class', n ? `Security: orbital online (${agent.name} is vetted)` : `Security: orbital offline (${agent.name} is ${agent.state})`, { orbitals: n, node: agent.id });
+      run.classOrbs = n;
+    }
+    return n;
+  }
+  // Cost: the agent under runtime. Each registry restock updates it, so it has to be vetted again. While
+  // it is down, every package is offline, as with anything under runtime; a container stops that.
+  function installAgent(game) {
+    const id = CLASSES[game.run.cls].agent;
+    if (!id) return;
+    const g = game.run.graph;
+    Graph.addDep(g, 'runtime', id, 0); // so its outage reaches every package
+    Graph.addDep(g, 'app', id, 0); // and a door from app, so checking an update is one room
+    Object.assign(g.nodes[id], { byClass: game.run.cls, state: 'vetted', visited: true });
+    log(game, 'extra', `${CLASSES[game.run.cls].name}: ${DEPS[id].name} is installed and vetted. If it goes down, every package does.`, { node: id });
+  }
+  function updateAgent(game) {
+    const run = game.run, n = run.graph.nodes[CLASSES[run.cls].agent];
+    // like the pager, it never strikes when there is no time left to deal with it
+    if (!n || n.state !== 'vetted' || run.ticksLeft < 2) return;
+    n.state = 'unvetted';
+    log(game, 'extra', `${n.name} updated itself: unvetted again`, { node: n.id });
+    banner(game, 'AGENT UPDATED', `${n.name} updated itself. Your orbital is offline until you vet it.`, 'warn');
+    refresh(game);
   }
 
   // ------------------------------------------------------------------ derived state
@@ -132,6 +168,7 @@
       run.hardened[p] = h;
       PACKAGES[p].apply(s, h);
     }
+    if (run.cls === 'security') s.orbitals += securityOrbitals(game);
     s.obs = clamp(run.obsBase + s.obs, 0, 4);
     game.stats = s;
     const pl = game.player;
@@ -239,6 +276,7 @@
         emit(game, 'restock');
       }
       grow(game);
+      updateAgent(game);
     }
     // the pager stops once the train leaves: no incident lands on the room that starts the freeze
     if (run.ticksLeft > 0) {

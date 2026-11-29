@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Headless playtests: runs the real simulation with the autoplayer and reports outcomes.
-//   node tools/bot-run.js [runs=40] [--report] [--seed=N] [--novet] [--with=<package id>] [--each] [--project=<id>] [--nopin] [--hubs] [--iddqd] [--idkfa] [--cheats]
+//   node tools/bot-run.js [runs=40] [--report] [--seed=N] [--novet] [--with=<package id>] [--each] [--project=<id>] [--nopin] [--hubs] [--iddqd] [--idkfa] [--cheats] [--class=<id>] [--classes]
 //   --iddqd / --idkfa turn on the cheats (invincible / no clock or boss), --cheats both; an idkfa run ends when nothing is left to do.
+//   --classes compares every class with the default in every project, on the same seeds.
 //   --with forces a package to be the first install; --each runs that for every package and tabulates.
 const path = require('path');
 globalThis.window = globalThis;
@@ -14,9 +15,33 @@ const runs = parseInt(args.find((a) => /^\d+$/.test(a)) || '40', 10);
 const seedArg = args.find((a) => a.startsWith('--seed='));
 const withArg = args.find((a) => a.startsWith('--with='));
 const projArg = args.find((a) => a.startsWith('--project='));
-const policy = { hubs: args.includes('--hubs'), pin: !args.includes('--nopin'), vet: !args.includes('--novet'), force: withArg ? withArg.split('=')[1] : null, project: projArg ? projArg.split('=')[1] : null, cheats: { iddqd: args.includes('--iddqd') || args.includes('--cheats'), idkfa: args.includes('--idkfa') || args.includes('--cheats') } };
+const classArg = args.find((a) => a.startsWith('--class='));
+const policy = { cls: classArg ? classArg.split('=')[1] : null, hubs: args.includes('--hubs'), pin: !args.includes('--nopin'), vet: !args.includes('--novet'), force: withArg ? withArg.split('=')[1] : null, project: projArg ? projArg.split('=')[1] : null, cheats: { iddqd: args.includes('--iddqd') || args.includes('--cheats'), idkfa: args.includes('--idkfa') || args.includes('--cheats') } };
 if (policy.project && !DH.content.PROJECTS[policy.project]) { console.error('unknown project: ' + policy.project + ' (' + Object.keys(DH.content.PROJECTS).join(', ') + ')'); process.exit(1); }
 if (policy.force && !DH.content.PACKAGES[policy.force]) { console.error('unknown package: ' + policy.force); process.exit(1); }
+
+if (policy.cls && !DH.content.CLASSES[policy.cls]) { console.error('unknown class: ' + policy.cls + ' (' + Object.keys(DH.content.CLASSES).join(', ') + ')'); process.exit(1); }
+
+if (args.includes('--classes')) {
+  const ids = Object.keys(DH.content.CLASSES);
+  for (const project of policy.project ? [policy.project] : Object.keys(DH.content.PROJECTS)) {
+    let base = null;
+    for (const cls of ids) {
+      let won = 0, stuck = 0, dmg = 0, rooms = 0, orbs = 0;
+      for (let i = 0; i < runs; i++) {
+        const r = DH.Bot.play(1000 + i * 7919, Object.assign({}, policy, { project, cls })).run;
+        if (r.phase === 'won') won++; else if (r.phase !== 'lost') stuck++;
+        dmg += r.stats.dmgTaken; rooms += r.stats.rooms;
+        orbs += Math.max(0, ...r.log.filter((e) => e.kind === 'class' && e.orbitals != null).map((e) => e.orbitals));
+      }
+      const pct = (100 * won) / runs;
+      if (base == null) base = pct;
+      const d = pct - base;
+      console.log(`${project.padEnd(11)} ${cls.padEnd(11)} won ${String(won).padStart(3)}/${runs}  ${(d >= 0 ? '+' : '') + d.toFixed(0)} pts`.padEnd(48) + ` dmg ${(dmg / runs).toFixed(0).padStart(4)}  rooms ${(rooms / runs).toFixed(1)}  best orbitals ${(orbs / runs).toFixed(1)}${stuck ? '  STUCK ' + stuck : ''}${Math.abs(d) > 10 ? '  <-- outside band' : ''}`);
+    }
+  }
+  process.exit(0);
+}
 
 if (args.includes('--each')) {
   // Gate 4 overview: the same seeds with each package forced first. Flags anything far from baseline.

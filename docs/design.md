@@ -118,6 +118,14 @@ fits every body without being cut off or covering the eyes or the badge spot.
 To change one, edit its two grids, look at the `avatars`, `outfits` and `lineup` shots, and run the self-test.
 Keep its id, because that is what players' browsers have saved.
 
+## Classes (preview)
+
+A class is one rule for the whole run, separate from how you look. The default, Generalist, has no
+rule. **Security** is a preview: it can only be reached with `?class=security`, and those runs are
+not recorded. Its rule, test results and open decision are in `docs/avatars-and-classes.md`. Classes
+are in `CLASSES` (`js/content.js`), and their rules in `js/sim.js` (`run.cls`). The log records every
+power change and cost. `node tools/bot-run.js 100 --classes` compares every class with the default.
+
 ## Cheats
 
 Two codes, independent of each other and of the project. By tradition the docs and the manual do

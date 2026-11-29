@@ -155,6 +155,8 @@ b { font-weight: 700; }
 .ward .opts { display: flex; gap: 16px; } .ward .opt { width: 128px; display: flex; justify-content: center; align-items: center; border: 2px solid var(--line); background: #071215; padding: 4px 0 10px; cursor: pointer; }
 .ward .opt canvas { width: 96px; height: 120px; } .ward .opt .sw { width: 88px; height: 56px; margin: 12px 0 6px; } .ward .opt:hover { border-color: var(--white); } .ward .opt.on { border: 4px solid var(--white); margin: -2px; background: #0a2224; }
 .ward .btns { position: absolute; left: 108px; bottom: 52px; display: flex; align-items: center; gap: 24px; }
+#pkgs .badge { width: 30px; height: 30px; image-rendering: pixelated; vertical-align: -6px; margin-right: 12px; }
+.cheats { max-width: 1560px; }
 .who .tints { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
 .who .sw { width: 52px; height: 40px; border: 4px solid var(--bg); outline: 2px solid var(--line); cursor: pointer; } .who .sw.sel, .who .sw:hover { outline: 4px solid var(--white); }
 .who .tints b { margin-left: 10px; font-size: 25px; font-weight: 400; color: var(--white); white-space: nowrap; }

@@ -3,7 +3,7 @@
 (function () {
   const DH = (window.DH = window.DH || {});
   const S = DH.Sim, G = DH.Graph, Rn = DH.Render;
-  const { TUNE, PACKAGES, PROJECTS, TOOLS, AVATARS, TINTS, HATS, OUTLINES } = DH.content;
+  const { TUNE, PACKAGES, PROJECTS, TOOLS, CLASSES, AVATARS, TINTS, HATS, OUTLINES } = DH.content;
   const UI = { mode: null, reportAt: 0 };
   const TOOL_KEYS = ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal']; // never letters: WASD/E are in the player's hands
   const $ = (id) => document.getElementById(id);
@@ -12,7 +12,8 @@
   let regSel = 0, mapSel = 'app', mapPos = null, confirmX = null, lastMini = 0, cache = {}, bannerQ = [], bannerT = 0, seenCombat = false;
 
   const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
-  const setHTML = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).innerHTML = v; } };
+  // true if it changed anything, so a caller can redraw a canvas inside it
+  const setHTML = (id, v) => { if (cache[id] === v) return false; cache[id] = v; $(id).innerHTML = v; return true; };
   const setClass = (id, v) => { if (cache['c:' + id] !== v) { cache['c:' + id] = v; $(id).className = v; } };
 
   const TOOL_HOW_DEFAULT = 'Tools cost commits: press the key on a tool or click it. Point at a tool to see how it works.';
@@ -98,6 +99,9 @@
     // a charge bought and not yet placed: say where it goes
     if (run.tools.container) return `You hold a <b>Container</b>: <kbd>Tab</kbd> map, pick a dependency, press <kbd>C</kbd>. Its outages will stay its own.`;
     if (run.tools.pin) return `You hold a <b>Pin</b>: <kbd>Tab</kbd> map, pick an unvetted node, press <kbd>P</kbd>. The pager will skip it.`;
+    const agent = g.nodes[CLASSES[run.cls].agent];
+    if (agent && agent.state === 'unvetted' && !run.freeze && run.cur === 'app') return `<b>${esc(agent.name)}</b> updated itself, so your orbital is offline. Go through its door (or <kbd>Tab</kbd> map) and vet it.`;
+    if (agent && !run.tick && run.cur === 'app' && pk.length) return `${CLASSES[run.cls].name}: ${esc(CLASSES[run.cls].power)} ${esc(CLASSES[run.cls].cost)}`;
     if (run.allDone && run.cur === 'app') return 'Nothing left to install, and everything is vetted. Clock out at the west door, or <kbd>Tab</kbd> map, uninstall something (<kbd>X</kbd>) and install it again.';
     if (run.cur === 'app') {
       if (!pk.length) return 'Walk up to the <b>REGISTRY</b> terminal and press <kbd>E</kbd>. Every package is a power — and a dungeon.';
@@ -203,8 +207,12 @@
     });
     const tl = run.tools;
     const flag = st.flag ? `<div class="tl">FLAG <b>[Q]</b> ${game.player.flagCd > 0 ? Math.ceil(game.player.flagCd) + 's' : 'ready'}</div>` : '';
-    setHTML('pkgs', `<h2>PACKAGES</h2>${rows.join('') || '<div class="none">none installed. patch gun only.</div>'}${more ? `<div class="none">+${more} more on the map</div>` : ''}` + flag +
+    const agent = g.nodes[CLASSES[run.cls].agent];
+    const clsLine = agent ? `<div class="tl"><canvas class="badge" width="3" height="3"></canvas>${CLASSES[run.cls].name.toUpperCase()} <b style="color:${run.classOrbs ? '#5bff8a' : '#ff4d5e'}">orbital ${run.classOrbs ? 'online' : 'offline: ' + esc(agent.name) + ' is ' + agent.state}</b></div>` : '';
+    const drewPkgs = setHTML('pkgs', `<h2>PACKAGES</h2>${rows.join('') || '<div class="none">none installed. patch gun only.</div>'}${more ? `<div class="none">+${more} more on the map</div>` : ''}` + clsLine + flag +
       (tl.pin + tl.container + tl.rollback ? `<div class="tl">pin <b>${tl.pin}</b> · container <b>${tl.container}</b> · rollback <b>${tl.rollback}</b>${tl.rollback ? ' [R]' : ''}</div>` : ''));
+    const badge = drewPkgs && $('pkgs').querySelector('.badge');
+    if (badge) badge.getContext('2d').drawImage(DH.Sprites.badge(run.cls), 0, 0);
     setHTML('hint', UI.mode ? '' : hintText());
   };
 
@@ -460,7 +468,7 @@
       <p><span class="m">Version conflicts</span>: two packages needing different majors of one library. Each fight, one side fails to load — until you vet both versions or buy a shim.</p></div>
       <div><h4>PRODUCTION</h4>
       <p>${ex ? 'Not today. There is no boss.' : 'The boss strikes every unvetted node, breaks every shim, and force-upgrades every pin, mid-fight. Vetted nodes hold. What it <i>is</i> depends on what you built.'}</p>
-      <h4>NUMBERS</h4>
+      ${CLASSES[game.run.cls].cost ? `<h4>CLASS: ${CLASSES[game.run.cls].name.toUpperCase()}</h4><p>${esc(CLASSES[game.run.cls].power)} ${esc(CLASSES[game.run.cls].cost)}</p>` : ''}<h4>NUMBERS</h4>
       <p><b>Stability</b> is health. <b>Commits</b> buy tools at the registry. <b>Tech debt</b> makes rooms nastier and the pager faster. <b>Observability</b> shows risks, enemy health, and pager forecasts.</p>
       <h4>CONTROLS</h4>
       <p><kbd>${moveKeys()}</kbd> move · <kbd>Mouse</kbd> aim, hold to fire · <kbd>${aimKeys()}</kbd> fire without a mouse</p>
@@ -532,7 +540,9 @@
   }
   UI.cheats = {};
   const cheatLine = () => [UI.cheats.iddqd && '<b>IDDQD</b> nothing can hurt you', UI.cheats.idkfa && '<b>IDKFA</b> no clock, no freeze, no boss']
-    .filter(Boolean).concat(UI.cheats.iddqd || UI.cheats.idkfa ? ['runs are not recorded'] : []).join(' · ');
+    .filter(Boolean).concat(CLASSES[UI.cls()].preview ? [`<b>${CLASSES[UI.cls()].name}</b> class preview: ${esc(CLASSES[UI.cls()].power)} ${esc(CLASSES[UI.cls()].cost)}`] : [])
+    .concat(UI.cheats.iddqd || UI.cheats.idkfa || CLASSES[UI.cls()].preview ? ['runs are not recorded'] : []).join(' · ');
+  UI.cls = () => Object.keys(CLASSES)[0];
   function titleHTML() {
     const m = hooks.meta();
     return `${whoHTML()}<h1 id="title-logo">DEPENDENCY<br><span>HELL</span></h1>
@@ -564,7 +574,7 @@
       <div class="stats">${r.stats.map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('')}</div>
       <h4>TIMELINE</h4><div class="tl">${r.timeline.map((e) => `<div class="${e.bad ? 'bad' : e.good ? 'good' : ''}"><i>${e.t}</i> ${esc(e.text)}</div>`).join('')}</div></div>`;
     return `<div class="report${r.won ? ' won' : ''}">${left}${right}<div class="grade" style="color:${r.won ? '#5bff8a' : '#ff4d5e'}">${r.grade}</div>
-      <div class="again">▶ ENTER — NEXT SPRINT <span data-act="projects">C — change project</span></div><div class="seed">${esc(PROJECTS[game.run.project].name.toLowerCase())} · ${r.cheats.length || UI.bot ? (UI.bot ? ['autoplayer'] : []).concat(r.cheats).join(' + ') + ' · not recorded' : 'run #' + m.runs} · seed ${r.seed} · ${esc(r.identity)}</div></div>`;
+      <div class="again">▶ ENTER — NEXT SPRINT <span data-act="projects">C — change project</span></div><div class="seed">${esc(PROJECTS[game.run.project].name.toLowerCase())} · ${r.cheats.length || UI.bot || r.preview ? (UI.bot ? ['autoplayer'] : []).concat(r.cheats, r.preview || []).join(' + ') + ' · not recorded' : 'run #' + m.runs} · seed ${r.seed} · ${esc(r.identity)}</div></div>`;
   }
   function drawReportGraph() {
     const cv = $('report-graph');

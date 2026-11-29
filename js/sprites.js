@@ -468,7 +468,7 @@
   // Unknown ids get the default. Each look is built once, so drawing the player stays one drawImage.
   SP.avatar = function (me, frame, solid) {
     if (!me || typeof me !== 'object') me = { look: me };
-    const key = me.look + '|' + frame + '|' + (solid || me.tint) + '|' + me.hat + '|' + me.outline;
+    const key = me.look + '|' + frame + '|' + (solid || me.tint) + '|' + me.hat + '|' + me.outline + '|' + me.cls;
     if (looks[key]) return looks[key];
     const { AVATARS, TINTS } = DH.content, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
     const body = own(AVATARS, me.look) ? me.look : Object.keys(AVATARS)[0];
@@ -478,6 +478,8 @@
       cv.width = FRAME.w; cv.height = FRAME.h;
       const ctx = cv.getContext('2d');
       ctx.drawImage(SP.get('av_' + body + frame, t, color), FRAME.x, FRAME.y);
+      const badge = color !== '#ffffff' && own(DH.content.CLASSES, me.cls) && DH.content.CLASSES[me.cls].badge;
+      if (badge) ctx.drawImage(SP.badge(me.cls), FRAME.x + 6, FRAME.y + 7); // on the chest, hurt or not
       if (own(RISE, me.hat)) { const [x, y] = hatAt(body, me.hat); ctx.drawImage(SP.get('hat_' + me.hat, null, color), FRAME.x + x, FRAME.y + y); }
       return cv;
     };
@@ -490,6 +492,15 @@
       img = cv;
     }
     return (looks[key] = img);
+  };
+  // A class badge: 3x3, its shape in white on a dark backing. Pictures of it are scaled up by CSS.
+  SP.badge = function (cls) {
+    const key = 'badge|' + cls;
+    if (looks[key]) return looks[key];
+    const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    cv.width = cv.height = 3;
+    [...DH.content.CLASSES[cls].badge].forEach((ch, i) => { ctx.fillStyle = ch === '#' ? '#ffffff' : '#062226'; ctx.fillRect(i % 3, Math.floor(i / 3), 1, 1); });
+    return (looks[key] = cv);
   };
   // Problems with one hat on one body, for the self-test: no head position, cut off, or covering something.
   SP.hatErrors = function (body, hat) {

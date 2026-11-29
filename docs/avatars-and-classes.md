@@ -1,6 +1,7 @@
 # Avatars and player classes (planned)
 
-Started 2026-11-29. Stages 0 to 2 are built, except that Mary has not tried them yet. Tick tasks off as they land, and move finished rules
+Started 2026-11-29. Stages 0 to 2 are live, though Mary has not tried them yet. Stage 3 has stopped at its
+go/no-go decision. Tick tasks off as they land, and move finished rules
 into `docs/design.md`, which describes only what exists.
 
 The goal is for players to choose who they are. At first that is only how they look, which some
@@ -117,51 +118,94 @@ and Mary can change her avatar without being told how.
 
 ## Stage 3: one prototype class, then decide (large)
 
-- [ ] **3.1** Add `CLASSES` to `js/content.js` and pass the class through `S.newGame`'s options, as
-      the optional modes do. The default, **The Resolver**, has no special rule.
-- [ ] **3.2** Build **Security Goblin** (below): a `run.cls` rule, its log entries, and bot support
-      through `--class=ID`.
-- [ ] **3.3** Choose a class on the title screen, with its power and cost in plain words. Show it in
-      the HUD, report and manual, and draw its badge on the player (rule 6), including during the
-      hurt flash. Badges must differ by shape, not just color. Every effect of its cost gets a typed log entry, so reports can
-      explain it.
-- [ ] **3.4** Apply decision B to records, adding new keys only.
-- [ ] **3.5** Add class checks to `tools/content-lint.js`: required fields, text lengths, and both a
-      power and a cost.
-- [ ] **3.6** Balance: at least 100 bot runs per project against The Resolver on the same seeds. No
-      stuck runs. Start from the content pipeline's limit of 10 points in win rate, but remember
-      that it was set for packages and that the bot aims perfectly.
-- [ ] **3.7** Felt check: the same fight with and without the class must look clearly different.
+**Status: stopped for a decision.** Security can be played as a preview (`?class=security`), but it
+does not pass 3.6 in The Weekend Rewrite, so it is not on the title screen. See "What the Security
+prototype taught us" below.
+
+- [x] **3.1** Add `CLASSES` to `js/content.js` and pass the class through `S.newGame`'s options, as
+      the optional modes do. The default, **Generalist**, has no special rule. Classes are named after
+      jobs, not avatars: looks and classes are separate, so someone who picked the Security Goblin
+      look should not expect a power. (The Resolver is now only an avatar.)
+- [x] **3.2** Build **Security**: a `run.cls` rule, its log entries, and bot support through
+      `--class=ID`. The cost changed during testing (see below).
+- [ ] **3.3** Partly done. A preview says what the class does on the title screen, and in hints, the
+      HUD, help and the report, and shows its badge on the player (rule 6). Still to do, once a class
+      is accepted: choosing it on the title screen, and adding it to the manual.
+- [ ] **3.4** Not started. Preview runs are not recorded, so there is nothing to keep per class until
+      a class is accepted. Then apply decision B, adding new keys only.
+- [x] **3.5** Add class checks to `tools/content-lint.js`: text lengths, both a power and a cost, a
+      badge with its own shape, and an agent that only that class can have.
+- [ ] **3.6** Measured, and **fails in one project** (`node tools/bot-run.js 100 --classes`).
+- [x] **3.7** Felt check: the orbital circles the player from room 0, and goes dark at the first
+      restock. Never seeing it is no longer possible, as it was in some earlier versions.
 - [ ] **3.8** Playtest, then **decide whether to continue**. Can the player explain the power and
       its cost? Did it change what they installed or vetted? Do they want to play it again?
 
 **Done when** 3.1 to 3.7 pass and the decision is recorded here. If it is no, stages 1 and 2 stand
 on their own.
 
+### What the Security prototype taught us
+
+**The rule now:** while your `endpoint-agent` is vetted, one orbital circles you. It starts vetted,
+with its own door in `app`. Each registry restock updates it, so it is unvetted and the orbital goes
+dark until you clear its room again. It sits under runtime, so if it goes down every package does. A
+container stops that. Like the pager, it never updates with fewer than two rooms left.
+
+Win rate against Generalist on the same seeds, in points (the limit is 10 either way). The second
+row uses seeds never used for tuning:
+
+| | Greenfield | Monolith | Template | Weekend |
+| --- | --- | --- | --- | --- |
+| Tuning seeds (100 runs) | -3 | -10 | +4 | **+20** |
+| Other seeds (120 runs) | -2 | -4 | +5 | **+18** |
+
+Differences under about 10 points can be noise at this size. Weekend's shows up in both sets.
+
+**What failed, so nobody has to try it again:**
+
+1. **Extra risky dependencies are not a cost** (the original sketch: +16 to +27 points). Vetting them
+   earns orbitals, commits and healing. When they no longer counted toward orbitals it was still
+   about +20, because they are also decoys that the pager hits instead of nodes you need. Adding more
+   of them, or making the pager prefer them, did not reliably help.
+2. **An orbital per three vetted risky nodes** was balanced only because most of the power was
+   missing. In half of Greenfield runs the first orbital came after room 8 or never, and 24% of
+   Weekend runs never had one. Check when a power arrives, not just the win rate.
+3. **An agent that updates with one room left** cost Monolith about 20 points. Its clock put the last
+   update there, so players could not respond. That is arbitrary, and is why the two-room rule exists.
+4. **The bot must know about a class**, or it measures the wrong thing. At first it vetted the agent
+   last, and its results said nothing about the rule.
+
+**Why Weekend fails:** with no orbital at all, the cost alone takes 22 points in Greenfield and 33 in
+Monolith, but none in Weekend (+6, within the noise). All of the bot's ordinary Weekend losses in our
+sample were at the boss. Our best guess is that it could not vet everything in nine rooms anyway, so
+spending rooms on the agent costs it little, while the orbital blocks the boss's bullets. This needs a
+design decision or human play, not more tuning to the bot. Options:
+
+- **Playtest it first** (recommended). The bot aims perfectly and plans badly, so this may not hold
+  for people.
+- Accept the gap, since Weekend is a short challenge project.
+- Give the agent a cost at the boss, as long as players can see it coming and prevent it.
+- Leave Security out of Weekend.
+
 ### Class sketches
 
-Only Security Goblin has been checked against the current content. Treat the rest as ideas to test.
+Ideas to test, not plans. Each needs a cost that is not secretly a benefit: test it with the power
+switched off.
 
-| Class | Power (seen in the fight) | Cost (in the graph) | Already exists | Open question |
-| --- | --- | --- | --- | --- |
-| **The Resolver** | None: today's game | None | Everything | None |
-| **Security Goblin** | Each vetted node of risk 2+ adds an orbital, up to 3 | Every install brings one extra risk 2+ dependency, unvetted | `orbitals` (not counted in boss health); `G.addDep`, as `grow()` uses | Is the cost really a cost, if the extra room also feeds the power? Orbitals add to `micro-everything`'s |
-| **SRE** | While anything is down, dashes recharge faster and hurt enemies | The pager goes off every 2 rooms, not 3 | `dashCd`, `dashDamage`, the high-debt pager rate | Does it reward leaving outages unfixed? |
-| **Ancient Unix Wizard** | "Do one thing well": packages that add 3 rooms or fewer harden once integrated | Packages that add 4 or more never harden | Hardened powers | 10 of 18 packages qualify when installed first; shared nodes shrink later trees. Does it remove the reason to vet? |
-| **Frontend Alchemist** | Once per restock, turn one package into a random other | The old package's dependencies stay behind, unvetted | Install and uninstall | Leftover nodes need new graph rules |
-| **Release Manager** | Starts with the feature flag [Q] | Each use adds debt, as it does now | `flag`, `flagDebt` | Makes `launch-dorkly` mostly pointless, and is close to a starting kit. Needs a better rule |
-| **Staff Engineer** | Leave one dependency out when installing | That package can never harden | Nothing yet | Not visible in a fight, so it **fails the felt test** for now |
-
-**Why Security Goblin goes first:** orbitals are easy to see, already exist, need no new button, and
-are not canceled out by boss health. The first idea used only risk-3 nodes, but the whole game has
-four, and only five of the 18 packages bring one. Risk 2+ covers 17 of the 44 dependencies, and 14
-of the 18 packages bring at least one such node (counting the package itself).
+| Class | Power (seen in the fight) | Cost (in the graph) | Open question |
+| --- | --- | --- | --- |
+| **SRE** | While anything is down, dashes recharge faster and hurt enemies | The pager goes off every 2 rooms, not 3 | Does it reward leaving outages unfixed? |
+| **Unix** | "Do one thing well": packages that add 3 rooms or fewer harden once integrated | Packages that add 4 or more never harden | 10 of 18 packages qualify when installed first. Does it remove the reason to vet? |
+| **Frontend** | Once per restock, turn one package into a random other | The old package's dependencies stay behind, unvetted | Leftover nodes need new graph rules, and may act as decoys (lesson 1) |
+| **Release** | Starts with the feature flag [Q] | Each use adds debt, as it does now | Makes `launch-dorkly` mostly pointless. Needs a better rule |
+| **Staff** | Leave one dependency out when installing | That package can never harden | Not visible in a fight, so it **fails the felt test** for now |
 
 ## Stage 4: more classes, and how they change items (large)
 
 This is where a class can change how items work. Base these rules on kinds of power, never on
 package names, as planned for named synergies, so they also work with packages added later. For
-example: "Security Goblin: orbitals block one enemy bullet each per room."
+example: "Security: while your agent is vetted, shields (`typo-script`) also recharge when you clear
+a room." (Orbitals already block bullets.)
 
 - [ ] **4.1** Build named synergies first (`docs/content-model.md`).
 - [ ] **4.2** Give each class one such rule, announced by name the first time it happens and logged.

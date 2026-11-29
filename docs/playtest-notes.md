@@ -45,6 +45,15 @@ Asked for on 2026-11-29: she wants to explore without a "winning" goal.
 removes the clock, freeze and boss, the other makes her invincible, and they work together.
 Neither touches her records. See "Cheats" in docs/design.md.
 
+### For the next playtest: avatars, the wardrobe and the Security class (asked of Mary)
+**Status:** waiting for Mary. Don't explain any of it first.
+- **Avatars and the wardrobe** (live): does she notice them without being told? Who does she pick, and
+  why? Do any look like enemies?
+- **Security class** (preview, `?class=security`; not recorded): afterwards, can she say what it does
+  and what it costs? Did she keep the agent vetted? Did it change what she installed or vetted? Would
+  she play it again? Try Greenfield, and The Weekend Rewrite if she is willing, where the bot says it
+  is too strong.
+
 ### Template: weak starting weapon, and "let me buy better weapons with my commits" (Mary)
 "I didn't know what the container or the pin do anyway."
 **Status:** done in e0946ed. create-whatever-app's shots pierce; `npm i --force` takes a second

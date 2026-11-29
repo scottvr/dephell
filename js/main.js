@@ -4,8 +4,9 @@
 //               (either, both or neither; a run with one on is not recorded)
 //   ?look=ID    try an avatar (resolver|pid1|cursor|goblin|wizard|shepherd)
 //   ?color=ID   try its color (cyan|blue|pink|lime|violet|steel)
+//   ?class=ID   play a preview class (security); those runs are not recorded
 //   ?hat=ID     try a hat (none|headset|hardhat|party|propeller|cone)     ?outline=on
-//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup|colors|outfits|wardrobe)
+//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup|colors|outfits|wardrobe|class)
 (function () {
   const DH = window.DH;
   const S = DH.Sim, UI = DH.UI, Audio = DH.Audio, Render = DH.Render, Bot = DH.Bot;
@@ -21,6 +22,8 @@
   // a bare ?iddqd has an empty value, so test for the name, in any case
   const readCheats = (p) => { const on = new Set([...p.keys()].map((k) => k.toLowerCase())); return { iddqd: on.has('iddqd'), idkfa: on.has('idkfa') }; };
   const cheats = readCheats(params);
+  // the class is passed to newGame beside the cheats, which is why it is kept with them
+  cheats.cls = Object.prototype.hasOwnProperty.call(DH.content.CLASSES, params.get('class')) ? params.get('class') : Object.keys(DH.content.CLASSES)[0];
 
   // ------------------------------------------------------------------ persistence
   const readSaved = () => { try { return localStorage.getItem('dephell.meta') || '{}'; } catch (e) { return '{}'; } };
@@ -46,7 +49,7 @@
   const LOOKS = { look: DH.content.AVATARS, tint: DH.content.TINTS, hat: DH.content.HATS, outline: DH.content.OUTLINES };
   const startMe = (p, m) => Object.keys(LOOKS).reduce((me, k) => Object.assign(me, { [k]: firstOf(LOOKS[k], p.get(k === 'tint' ? 'color' : k), m[k]) }), {});
   function recordEnd(won) {
-    if (botMode || game.run.god || game.run.explore) return; // the autoplayer's runs and cheat runs are not the player's
+    if (botMode || game.run.god || game.run.explore || DH.content.CLASSES[game.run.cls].preview) return; // not ordinary runs by the player
     const m = meta();
     const pj = (m.proj[game.run.project] = Object.assign({ runs: 0, wins: 0, best: '' }, m.proj[game.run.project]));
     m.runs++;
@@ -72,6 +75,7 @@
       seedUsed = true;
     }
     game = S.newGame(seed, project, cheats);
+    Render.me.cls = game.run.cls;
     window.DH.game = game;
     UI.setGame(game);
     UI.close();
@@ -223,7 +227,9 @@
   function shot(name) {
     const seed = parseInt(params.get('seed') || '2F', 16);
     if (name.startsWith('explore-')) cheats.iddqd = cheats.idkfa = true;
+    if (name === 'class') cheats.cls = 'security';
     game = S.newGame(seed, params.get('project'), cheats);
+    Render.me.cls = game.run.cls;
     window.DH.game = game;
     UI.setGame(game);
     const fighting = (g) => g.room.combat && !g.room.cleared && g.enemies.length >= 3 && g.bullets.length > 2 && g.room.t > 2.5;
@@ -261,6 +267,7 @@
       case 'colors': colorSheet(); break;
       case 'outfits': outfitSheet(); break;
       case 'wardrobe': UI.open('wardrobe'); break;
+      case 'class': fastForward((g) => g.run.tick >= 3 && g.room.cleared && g.run.graph.nodes['endpoint-agent'].state === 'unvetted'); if (game.run.cur !== 'app') S.travel(game, 'app'); break;
       case 'lineup':
       case 'zoo': {
         // one of everything, for checking sprites
@@ -658,6 +665,31 @@
         check('Enter starts a run with the chosen avatar', game !== run0 && game.run.phase === 'run' && !UI.mode && Render.me.look === 'shepherd');
         Render.me = me0;
       }
+      { // classes: the Security preview
+        const before = JSON.stringify(store.get()), cls0 = cheats.cls;
+        check('the default class is the ordinary game, with no agent', cheats.cls === 'generalist' && S.newGame(7).run.cls === 'generalist' && !S.newGame(7).run.graph.nodes['endpoint-agent'] && S.newGame(7, 'greenfield', { cls: 'toString' }).run.cls === 'generalist');
+        cheats.cls = 'security'; newRun(0xC0FFEE, 'greenfield');
+        const agent = game.run.graph.nodes['endpoint-agent'], log = () => game.run.log.map((e) => e.text).join('|');
+        check('Security starts with a vetted agent and an orbital, and says so', agent.state === 'vetted' && game.stats.orbitals === 1 && /orbital online/.test(log()) && /class: Security/.test(log()));
+        check('...and the agent has its own door in app', game.room.doors.some((d) => d.to === 'endpoint-agent'));
+        check('the HUD, title and help explain it', (() => { UI.sync(1, 0); const hud = /SECURITY.*orbital online/.test(document.getElementById('pkgs').textContent); UI.open('help'); const help = /endpoint agent/.test(document.querySelector('.ov').textContent); UI.close(); UI.open('title'); const title = /Security.*endpoint agent.*not recorded/.test(document.querySelector('.cheats').textContent); UI.close(); return hud && help && title; })());
+        check('the HUD badge is really drawn', (() => { game.dirty = true; UI.sync(2, 0); const cv = document.querySelector('#pkgs .badge'); return cv && cv.toDataURL() === DH.Sprites.badge('security').toDataURL(); })());
+        check('the badge is on the player, hurt or not', [null, '#ff4d5e'].every((solid) => DH.Sprites.avatar({ look: 'wizard', cls: 'security' }, 0, solid).toDataURL() !== DH.Sprites.avatar({ look: 'wizard', cls: 'generalist' }, 0, solid).toDataURL()) && Render.me.cls === 'security');
+        S.install(game, 0);
+        const pk = DH.Graph.packages(game.run.graph)[0];
+        agent.state = 'down'; agent.downWhy = 'a test';
+        check('an agent outage reaches every package', DH.Graph.downCause(game.run.graph, pk) === 'endpoint-agent');
+        agent.state = 'vetted';
+        fastForward((g) => g.run.log.some((e) => /updated itself/.test(e.text)));
+        check('a restock updates it: unvetted, orbital offline, all logged', agent.state === 'unvetted' && game.stats.orbitals === 0 && /updated itself.*orbital offline|orbital offline.*updated itself/.test(log()));
+        if (game.run.cur !== 'app') S.travel(game, 'app');
+        check('its door lets you vet it in one room', S.canTravel(game, 'endpoint-agent'));
+        game.run.phase = 'lost'; game.run.death = { source: 'a test', node: 'app', tick: 1, left: 3, degraded: {}, suppressed: {}, obs: 1, inBoss: false, unvetted: 0 };
+        recordEnd(false); UI.open('report');
+        check('a preview run is not recorded, and the report names the class', JSON.stringify(store.get()) === before && /Security preview · not recorded/.test(document.querySelector('.report .seed').textContent) && /Class\s*Security/.test(document.querySelector('.report .stats').textContent));
+        cheats.cls = cls0; newRun(0xC0FFEE, 'greenfield');
+        check('without ?class, everything is ordinary again', game.run.cls === 'generalist' && Render.me.cls === 'generalist' && !game.run.graph.nodes['endpoint-agent']);
+      }
       check('the self-test left the real saved data alone', readSaved() === real0 && JSON.stringify(store.get()) !== real0);
     } catch (e) { out.push('FAIL exception: ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e)); }
     const pre = document.createElement('pre');
@@ -673,6 +705,8 @@
   UI.swap = !!meta().swap;
   UI.project = DH.content.PROJECTS[params.get('project')] ? params.get('project') : DH.content.PROJECTS[meta().last] ? meta().last : 'greenfield';
   Render.me = startMe(params, meta());
+  Render.me.cls = cheats.cls;
+  UI.cls = () => cheats.cls;
   UI.cheats = cheats;
   UI.bot = botMode;
   fit();
