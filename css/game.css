@@ -135,6 +135,7 @@ b { font-weight: 700; }
 #title-logo { margin: 20px 0 0; font-size: 160px; line-height: .95; letter-spacing: 12px; color: var(--cyan); text-shadow: 0 0 44px rgba(62, 240, 224, .55), 8px 8px 0 #0c3a3a; }
 #title-logo span { color: var(--red); text-shadow: 0 0 44px rgba(255, 77, 94, .55), 8px 8px 0 #4a0f18; }
 .tagline { font-size: 34px; color: var(--white); margin: 32px 0 12px; } .pitch { color: #8fd0c8; max-width: 1520px; font-size: 27px; }
+.cheats { margin-top: 20px; font-size: 26px; color: var(--amber); } .cheats b { color: var(--white); letter-spacing: 3px; font-weight: 400; }
 .start { margin-top: 40px; font-size: 40px; color: var(--green); animation: blink 1s steps(2) infinite; }
 .start span { color: var(--dim); font-size: 26px; margin-left: 36px; }
 .projects { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 40px; }

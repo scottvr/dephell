@@ -12,11 +12,12 @@
     if (run.phase !== 'run' || !game.room.cleared) return false;
     policy = policy || {};
     const vetAll = policy.vet !== false;
+    const maxPkgs = policy.maxPkgs || (run.explore ? 99 : 4);
     const pkgsOn = (id) => [...G.dependents(g, id)].filter((x) => nodes[x].kind === 'pkg').length; // packages an outage here takes down
 
     if (run.cur === 'app') {
       if (!run.offerTaken && run.offers.length && !run.freeze) {
-        const want = G.packages(g).length < (policy.maxPkgs || 4);
+        const want = G.packages(g).length < maxPkgs;
         // policy.force: a package id that must be the first install (content gate 4: test a candidate).
         if (want && policy.force && !run._forced && DH.content.PACKAGES[policy.force]) {
           run._forced = true;
@@ -31,7 +32,7 @@
       if (yank && run.tools.pin < 1 && S.buyTool(game, 'pin')) return true;
       if (yank && S.pin(game, yank)) return true;
       // policy.force: buy npm i --force whenever a second package from this restock is affordable and wanted
-      if (policy.force2 && run.offerTaken && !run.freeze && G.packages(g).length < (policy.maxPkgs || 4) && S.buyTool(game, 'force')) return true;
+      if (policy.force2 && run.offerTaken && !run.freeze && G.packages(g).length < maxPkgs && S.buyTool(game, 'force')) return true;
       if (run.stability < 55 && run.commits >= 4 && S.buyTool(game, 'drink')) return true;
       if (run.commits >= 9 && run.obsBase < 2 && S.buyTool(game, 'tests')) return true;
       if (run.commits >= 12 && run.tools.rollback < 1 && S.buyTool(game, 'rollback')) return true;
@@ -61,11 +62,12 @@
     }
     if (targets.length && !run.freeze) {
       targets.sort((a, b) => score(b) - score(a));
-      if (run.cur !== 'app' && !run.offerTaken && run.offers.length && G.packages(g).length < (policy.maxPkgs || 4)) { S.travel(game, 'app'); return true; }
+      if (run.cur !== 'app' && !run.offerTaken && run.offers.length && G.packages(g).length < maxPkgs) { S.travel(game, 'app'); return true; }
       S.travel(game, targets[0]);
       return true;
     }
     if (run.cur !== 'app') { S.travel(game, 'app'); return true; }
+    if (run.explore && S.nothingLeft(game)) return S.clockOut(game); // seen it all
     // policy.finish: a player who wants everything vetted before shipping (the playtester's style)
     if (S.canDeploy(game) && (run.freeze || !targets.length || (feats >= 3 && !policy.finish))) { S.deploy(game); return true; }
     return false;
@@ -145,12 +147,12 @@
   // Run a whole game headlessly. Returns a summary.
   Bot.play = function (seed, policy, maxSeconds) {
     const S = DH.Sim;
-    const game = S.newGame(seed, policy && policy.project);
+    const game = S.newGame(seed, policy && policy.project, policy && policy.cheats);
     const dt = 1 / 60;
-    const limit = (maxSeconds || 1800) / dt;
+    const limit = (maxSeconds || (game.run.explore ? 7200 : 1800)) / dt;
     let steps = 0, idle = 0;
     const idleInp = { mx: 0, my: 0 };
-    while (game.run.phase !== 'won' && game.run.phase !== 'lost' && steps < limit) {
+    while (game.run.phase !== 'won' && game.run.phase !== 'lost' && game.run.phase !== 'done' && steps < limit) {
       game.events.length = 0;
       if (game.room.cleared && game.run.phase === 'run') {
         // let pickups fly in, then act

@@ -31,6 +31,7 @@ an earlier prototype and is not current.
 
 ```
 node tools/bot-run.js 40     # no "stuck" runs; win rate in a sane band
+node tools/bot-run.js 8 --cheats   # all clocked out, no deaths, none stuck (docs/design.md, "Cheats")
 node tools/selftest.js       # all PASS
 node tools/shots.js          # look at shots/*.png
 node tools/shots.js --minfont=16   # same screens with a browser minimum font size: nothing clipped

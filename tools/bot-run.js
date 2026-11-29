@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Headless playtests: runs the real simulation with the autoplayer and reports outcomes.
-//   node tools/bot-run.js [runs=40] [--report] [--seed=N] [--novet] [--with=<package id>] [--each] [--project=<id>] [--nopin] [--hubs]
+//   node tools/bot-run.js [runs=40] [--report] [--seed=N] [--novet] [--with=<package id>] [--each] [--project=<id>] [--nopin] [--hubs] [--iddqd] [--idkfa] [--cheats]
+//   --iddqd / --idkfa turn on the cheats (invincible / no clock or boss), --cheats both; an idkfa run ends when nothing is left to do.
 //   --with forces a package to be the first install; --each runs that for every package and tabulates.
 const path = require('path');
 globalThis.window = globalThis;
@@ -13,7 +14,7 @@ const runs = parseInt(args.find((a) => /^\d+$/.test(a)) || '40', 10);
 const seedArg = args.find((a) => a.startsWith('--seed='));
 const withArg = args.find((a) => a.startsWith('--with='));
 const projArg = args.find((a) => a.startsWith('--project='));
-const policy = { hubs: args.includes('--hubs'), pin: !args.includes('--nopin'), vet: !args.includes('--novet'), force: withArg ? withArg.split('=')[1] : null, project: projArg ? projArg.split('=')[1] : null };
+const policy = { hubs: args.includes('--hubs'), pin: !args.includes('--nopin'), vet: !args.includes('--novet'), force: withArg ? withArg.split('=')[1] : null, project: projArg ? projArg.split('=')[1] : null, cheats: { iddqd: args.includes('--iddqd') || args.includes('--cheats'), idkfa: args.includes('--idkfa') || args.includes('--cheats') } };
 if (policy.project && !DH.content.PROJECTS[policy.project]) { console.error('unknown project: ' + policy.project + ' (' + Object.keys(DH.content.PROJECTS).join(', ') + ')'); process.exit(1); }
 if (policy.force && !DH.content.PACKAGES[policy.force]) { console.error('unknown package: ' + policy.force); process.exit(1); }
 
@@ -35,7 +36,7 @@ if (args.includes('--each')) {
   process.exit(0);
 }
 
-const out = { won: 0, lost: 0, stuck: 0 };
+const out = { won: 0, lost: 0, done: 0, stuck: 0 };
 const deaths = {}, bosses = {}, killers = {};
 let time = 0, rooms = 0, incidents = 0, bossDeaths = 0, stab = 0, pkgs = 0, bossTime = 0, bossN = 0, preBoss = 0, dmg = 0;
 let last = null;
@@ -51,14 +52,15 @@ for (let i = 0; i < runs; i++) {
     deaths[where] = (deaths[where] || 0) + 1;
     killers[run.death.source] = (killers[run.death.source] || 0) + 1;
     if (run.death.inBoss) bossDeaths++;
-  } else { out.stuck++; console.log('STUCK seed', seed, 'cur', run.cur, 'phase', run.phase, 'tick', run.tick); }
+  } else if (run.phase === 'done') out.done++;
+  else { out.stuck++; console.log('STUCK seed', seed, 'cur', run.cur, 'phase', run.phase, 'tick', run.tick); }
   if (run.boss) { bosses[run.boss.variant] = (bosses[run.boss.variant] || 0) + 1; bossTime += run.time - run.boss.startTime; preBoss += run.boss.startTime; bossN++; }
   dmg += run.stats.dmgTaken;
   time += run.time; rooms += run.stats.rooms; incidents += run.stats.incidents;
   pkgs += DH.Graph.packages(run.graph).length;
 }
 const avg = (v) => (v / runs).toFixed(1);
-console.log(`runs ${runs}  won ${out.won}  lost ${out.lost}  stuck ${out.stuck}  (policy: ${policy.vet ? 'vet everything' : 'ship fast'}${policy.force ? ', forced ' + policy.force : ''}${policy.project ? ', project ' + policy.project : ''}${policy.pin ? '' : ', no pins'}${policy.hubs ? ', hubs first' : ''})`);
+console.log(`runs ${runs}  won ${out.won}  lost ${out.lost}${policy.cheats.idkfa ? `  clocked out ${out.done}` : ''}  stuck ${out.stuck}  (policy: ${policy.vet ? 'vet everything' : 'ship fast'}${policy.force ? ', forced ' + policy.force : ''}${policy.project ? ', project ' + policy.project : ''}${policy.pin ? '' : ', no pins'}${policy.hubs ? ', hubs first' : ''})`);
 console.log(`avg: ${avg(time / 60)} min, ${avg(rooms)} rooms, ${avg(incidents)} incidents, ${avg(pkgs)} packages; avg stability on win ${(stab / Math.max(1, out.won)).toFixed(0)}`);
 console.log(`boss reached ${bossN}/${runs}; pre-boss ${(preBoss / Math.max(1, bossN) / 60).toFixed(1)} min; boss fight ${(bossTime / Math.max(1, bossN)).toFixed(0)}s; damage taken/run ${avg(dmg)}`);
 console.log('deaths by point:', Object.keys(deaths).sort().map((k) => `${k}:${deaths[k]}`).join('  '));
@@ -67,4 +69,4 @@ console.log('bosses:', JSON.stringify(bosses));
 if (args.includes('--report') && DH.Reports) {
   console.log('\n' + DH.Reports.text(last));
 }
-if (args.includes('--log')) for (const e of last.run.log) console.log(`T-${String(e.left).padStart(2, '0')} ${e.kind.padEnd(10)} ${e.text}`);
+if (args.includes('--log')) for (const e of last.run.log) console.log(`${DH.Reports.when(e)} ${e.kind.padEnd(10)} ${e.text}`);

@@ -1,6 +1,8 @@
 // Boot, input, fixed-step loop, and the glue between the sim, the renderer, the UI and audio.
 //   ?seed=HEX   replay a seed        ?bot=1   watch the autoplayer
-//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help)
+//   ?iddqd      nothing can hurt you          ?idkfa   no clock, change freeze or boss: just explore
+//               (either, both or neither; a run with one on is not recorded)
+//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out)
 (function () {
   const DH = window.DH;
   const S = DH.Sim, UI = DH.UI, Audio = DH.Audio, Render = DH.Render, Bot = DH.Bot;
@@ -12,6 +14,9 @@
   const pressed = new Set();
   const mouse = { x: 160, y: 96, down: false, used: false, right: false };
   const botMode = params.get('bot') === '1';
+  // a bare ?iddqd has an empty value, so test for the name, in any case
+  const readCheats = (p) => { const on = new Set([...p.keys()].map((k) => k.toLowerCase())); return { iddqd: on.has('iddqd'), idkfa: on.has('idkfa') }; };
+  const cheats = readCheats(params);
 
   // ------------------------------------------------------------------ persistence
   const store = {
@@ -25,6 +30,7 @@
     return m;
   };
   function recordEnd(won) {
+    if (game.run.god || game.run.explore) return; // cheat runs leave the records alone
     const m = meta();
     const pj = (m.proj[game.run.project] = Object.assign({ runs: 0, wins: 0, best: '' }, m.proj[game.run.project]));
     m.runs++;
@@ -49,7 +55,7 @@
       seed = params.get('seed') && !seedUsed ? parseInt(params.get('seed'), 16) : (Math.random() * 0xffffffff) >>> 0;
       seedUsed = true;
     }
-    game = S.newGame(seed, project);
+    game = S.newGame(seed, project, cheats);
     window.DH.game = game;
     UI.setGame(game);
     UI.close();
@@ -68,6 +74,7 @@
         case 'openRegistry': UI.open('registry'); break;
         case 'deployPrompt': UI.open('deploy'); break;
         case 'death': recordEnd(false); setTimeout(() => { if (game.run.phase === 'lost') UI.open('report'); }, 1500); break;
+        case 'clockout': UI.open('report'); break;
         case 'win': recordEnd(true); setTimeout(() => { if (game.run.phase === 'won') UI.open('report'); }, 2400); break;
       }
     }
@@ -198,7 +205,8 @@
 
   function shot(name) {
     const seed = parseInt(params.get('seed') || '2F', 16);
-    game = S.newGame(seed, params.get('project'));
+    if (name.startsWith('explore-')) cheats.iddqd = cheats.idkfa = true;
+    game = S.newGame(seed, params.get('project'), cheats);
     window.DH.game = game;
     UI.setGame(game);
     const fighting = (g) => g.room.combat && !g.room.cleared && g.enemies.length >= 3 && g.bullets.length > 2 && g.room.t > 2.5;
@@ -226,6 +234,11 @@
         UI.open('report');
         break;
       }
+      case 'explore-hub': fastForward((g) => g.run.tick >= 40 && g.room.cleared && g.run.cur === 'app'); break;
+      case 'explore-map': fastForward((g) => g.run.allDone); UI.open('map'); break;
+      case 'explore-done': fastForward((g) => g.run.allDone); S.travel(game, 'app'); break;
+      case 'explore-door': fastForward((g) => g.run.tick >= 20 && g.room.cleared && g.run.cur === 'app'); UI.open('deploy'); break;
+      case 'explore-out': fastForward(() => false); UI.open('report'); break;
       case 'help': UI.open('help'); break;
       case 'zoo': {
         // one of everything, for checking sprites
@@ -385,6 +398,64 @@
         nodes.runtime.state = 'vetted'; game.run.freeze = false;
       }
       check('vendoring it (a pin) is allowed and takes it off the pager', S.pin(game, 'left-pad') && lp.pinned && game.run.log.some((e) => e.kind === 'pin' && /vendored/.test(e.text)));
+      { // cheats: two independent switches, and neither touches the records
+        const q = (s) => { const c = readCheats(new URLSearchParams(s)); return (c.iddqd ? 'D' : '-') + (c.idkfa ? 'K' : '-'); };
+        check('cheat codes parse independently, bare or not', [q(''), q('?iddqd'), q('?idkfa=1'), q('?IDDQD&idkfa&seed=2F')].join() === '--,D-,-K,DK');
+        const idle = () => ({ mx: 0, my: 0 }), before = JSON.stringify(store.get());
+        const start = (d, k) => { cheats.iddqd = d; cheats.idkfa = k; newRun(0xC0FFEE, 'greenfield'); };
+        const enemyHit = () => { game.player.inv = 0; game.ebullets.push({ x: game.player.x, y: game.player.y, vx: 0, vy: 0, dmg: 500, r: 3, life: 2, src: 'a test' }); };
+        const fight = () => { S.install(game, 0); S.travel(game, DH.Graph.packages(game.run.graph)[0]); stepWith(idle, 90); };
+        start(false, false);
+        check('no codes: an ordinary run', !game.run.god && !game.run.explore);
+        start(true, false); fight(); enemyHit(); stepWith(idle, 30);
+        check('iddqd: a 500-damage hit does nothing', game.run.phase === 'run' && game.run.stability === game.run.maxStability && game.run.stats.dmgTaken === 0);
+        check('...and the clock is still running', !game.run.explore && game.run.ticksLeft === 14);
+        fastForward((g) => g.run.phase === 'won', { finish: true });
+        drain(); recordEnd(true); UI.open('report');
+        check('iddqd: a win is neither recorded nor graded', game.run.phase === 'won' && document.querySelector('.report .grade').textContent === '—' && /IDDQD · not recorded/.test(document.querySelector('.report .seed').textContent));
+        start(false, true); fight(); enemyHit(); stepWith(idle, 30);
+        check('idkfa alone: you can still die', game.run.phase === 'lost');
+        recordEnd(false); UI.open('report');
+        check('...and the postmortem counts rooms, not T-minus, ungraded', /Total outage after 0 rooms/.test(document.querySelector('.report .sub').textContent) && !/T-\d/.test(document.querySelector('.report').textContent) && document.querySelector('.report .grade').textContent === '—');
+        start(true, true);
+        fastForward((g) => g.run.tick >= 30 && g.run.cur === 'app' && g.room.cleared);
+        check('idkfa: 30 rooms in, no freeze and no deploy', game.run.tick >= 30 && !game.run.freeze && game.run.ticksLeft === 14 && !S.canDeploy(game) && !S.deploy(game));
+        const east = game.room.doors.filter((d) => d.side === 'E');
+        check('app shows only the doors that fit, and says how many more', east.length === 6 && game.room.moreDoors === game.run.graph.nodes.app.deps.length - 6, east.length + ' +' + game.room.moreDoors);
+        const gap = Math.min(...east.slice(1).map((d, i) => d.y - east[i].y));
+        check('...far enough apart not to overlap', gap >= 22, gap + 'px');
+        const hidden = game.run.graph.nodes.app.deps.find((id) => !east.some((d) => d.to === id));
+        S.enterNode(game, 'app', hidden);
+        check('coming back from a hidden room, its door is there', game.room.doors.some((d) => d.to === hidden) && game.player.x > S.W / 2);
+        fastForward((g) => g.run.allDone);
+        check('everything installed and vetted is noticed, and logged', game.run.allDone && game.run.log.filter((e) => e.kind === 'complete').length === 1);
+        if (game.run.cur !== 'app') S.travel(game, 'app');
+        UI.open('registry');
+        check('the empty registry says so', /installed everything/.test(document.getElementById('overlay').textContent));
+        game.run.commits = 50;
+        check('...and will not sell a pointless refresh', !S.buyTool(game, 'reroll') && game.run.commits === 50);
+        UI.close();
+        const gone = DH.Graph.packages(game.run.graph).find((p) => p !== 'do-not-delete');
+        S.uninstall(game, gone);
+        check('uninstalling something then puts it back on offer', game.run.offers.includes(gone) && !game.run.allDone, gone);
+        UI.open('help');
+        check('help describes exploring, not shipping', /HOW TO EXPLORE/.test(document.querySelector('.ov h2').textContent) && !/DEPLOY/.test(document.querySelector('.ov').textContent));
+        UI.close();
+        const west = game.room.doors.find((d) => d.to === 'prod');
+        game.player.x = 30; game.player.y = west.y; game.player.doorGrace = 0;
+        stepWith(() => ({ mx: -1, my: 0 }), 300, () => UI.mode === 'deploy');
+        check('the west door asks before clocking out', UI.mode === 'deploy' && /CLOCK OUT/.test(document.querySelector('.ov h2').textContent));
+        UI.key('KeyE', {});
+        check('E keeps exploring', !UI.mode && game.run.phase === 'run');
+        UI.open('deploy'); UI.key('Enter', {}); drain();
+        check('Enter clocks out to an ungraded summary', game.run.phase === 'done' && UI.mode === 'report' && document.querySelector('.report h2').textContent === 'CLOCKED OUT' && /IDDQD \+ IDKFA · not recorded/.test(document.querySelector('.report .seed').textContent));
+        check('no cheat run touched the saved records', JSON.stringify(store.get()) === before);
+        UI.open('title');
+        check('the title says which cheats are on', /IDDQD.*IDKFA.*not recorded/.test(document.querySelector('.cheats').textContent));
+        cheats.iddqd = cheats.idkfa = false;
+        UI.open('title');
+        check('...and shows nothing when none are', !document.querySelector('.cheats'));
+      }
     } catch (e) { out.push('FAIL exception: ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e)); }
     const pre = document.createElement('pre');
     pre.id = 'selftest';
@@ -397,6 +468,7 @@
   UI.init({ newRun: (project) => newRun(null, project), meta, setSwap: (v) => { const m = meta(); m.swap = v; store.set(m); } });
   UI.swap = !!meta().swap;
   UI.project = DH.content.PROJECTS[params.get('project')] ? params.get('project') : DH.content.PROJECTS[meta().last] ? meta().last : 'greenfield';
+  UI.cheats = cheats;
   fit();
   if (params.get('selftest')) selftest();
   else if (params.get('shot')) shot(params.get('shot'));

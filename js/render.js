@@ -140,10 +140,10 @@
       const x = d.side === 'W' ? 0 : W - TS;
       let color, label, sub = '';
       if (d.to === 'prod') {
-        const ready = S.canDeploy(game);
+        const ready = run.explore || S.canDeploy(game);
         color = ready ? COL.cyan : COL.grey;
-        label = 'DEPLOY TO PROD';
-        sub = ready ? (run.freeze ? 'THE TRAIN IS LEAVING' : 'READY') : `FEATURES ${S.features(game)}/${DH.content.TUNE.featuresNeeded}`;
+        label = run.explore ? 'CLOCK OUT' : 'DEPLOY TO PROD';
+        sub = run.explore ? 'WHENEVER' : ready ? (run.freeze ? 'THE TRAIN IS LEAVING' : 'READY') : `FEATURES ${S.features(game)}/${DH.content.TUNE.featuresNeeded}`;
       } else {
         const n = g.nodes[d.to];
         const ok = G.enterable(g, d.to) && !(run.freeze && n.state !== 'vetted');
@@ -175,6 +175,7 @@
       if (sub) SP.text(ctx, sub, tx, d.y + 1, color === COL.grey ? COL.grey : COL.white, 1, al);
       ctx.globalAlpha = 1;
     }
+    if (room.moreDoors) SP.text(ctx, `+${room.moreDoors} MORE: TAB`, W - TS - 4, H - TS - 7, COL.grey, 1, 1);
   }
 
   // ---------------------------------------------------------------- entities
@@ -477,12 +478,15 @@
     const run = game.run, g = run.graph, nodes = g.nodes, t = o.t || 0;
     const big = !!o.labels || !!o.pkgLabels;
     const padX = o.labels ? 70 : big ? 44 : 16, padY = o.labels ? 34 : big ? 22 : 14;
-    const cols = g.cols + 1; // +1 for prod, left of app
+    const off = run.explore ? 0 : 1; // a column for prod, left of app, unless there is no prod
+    const cols = g.cols + off;
     const dx = Math.min((w - padX * 2) / Math.max(1, cols - 1), o.labels ? 150 : big ? 90 : 60);
     const dy = Math.min((h - padY * 2) / Math.max(1, g.rows - 1 || 1), o.labels ? 46 : big ? 30 : 22);
     const ox = (w - dx * (cols - 1)) / 2, oy = (h - dy * (g.rows - 1)) / 2;
+    // a long ?idkfa run outgrows labels under the nodes: put them beside, or (small graph) leave them out
+    const beside = run.explore && o.labels && dy < 26, crowded = run.explore && dy < 12;
     const pos = {};
-    for (const id of Object.keys(nodes)) pos[id] = { x: Math.round(ox + (nodes[id].lx + 1) * dx), y: Math.round(oy + nodes[id].ly * dy) };
+    for (const id of Object.keys(nodes)) pos[id] = { x: Math.round(ox + (nodes[id].lx + off) * dx), y: Math.round(oy + nodes[id].ly * dy) };
     pos.prod = { x: Math.round(ox), y: pos.app.y };
 
     const degraded = run.degraded || {};
@@ -502,7 +506,7 @@
       c.moveTo(a.x, a.y); c.lineTo(mx, a.y); c.lineTo(mx, b.y); c.lineTo(b.x, b.y);
       c.stroke();
     };
-    edge(pos.prod, pos.app, S.canDeploy(game) ? COL.cyan : '#17383a', [3, 3]);
+    if (!run.explore) edge(pos.prod, pos.app, S.canDeploy(game) ? COL.cyan : '#17383a', [3, 3]);
     for (const id of Object.keys(nodes)) {
       for (const d of nodes[id].deps) {
         const bad = badPath.has(id + '>' + d);
@@ -518,9 +522,9 @@
     }
     c.setLineDash([]);
 
-    const sizeOf = (n) => (n.kind === 'app' ? 6 : n.kind === 'pkg' ? 5 : 3.5) * (o.labels ? 1.7 : 1);
-    // prod
-    {
+    const sizeOf = (n) => (n.kind === 'app' ? 6 : n.kind === 'pkg' ? 5 : 3.5) * (beside ? 1 : o.labels ? 1.7 : 1);
+    // prod (there is none to reach when exploring)
+    if (!run.explore) {
       const p = pos.prod, s = 5 * (o.labels ? 1.7 : 1);
       c.strokeStyle = run.cur === 'prod' ? COL.red : S.canDeploy(game) ? COL.cyan : COL.grey;
       c.beginPath(); c.moveTo(p.x, p.y - s); c.lineTo(p.x + s, p.y); c.lineTo(p.x, p.y + s); c.lineTo(p.x - s, p.y); c.closePath(); c.stroke();
@@ -571,7 +575,7 @@
         c.strokeStyle = COL.white; c.strokeRect(p.x - s - 3, p.y - s - 3, s * 2 + 6, s * 2 + 6);
       }
       if (o.sel === id) { c.strokeStyle = COL.cyan; c.lineWidth = 1; c.strokeRect(p.x - s - 8, p.y - s - 8, s * 2 + 16, s * 2 + 16); }
-      if (o.pkgLabels && (n.kind === 'pkg' || id === 'app')) {
+      if (o.pkgLabels && ((n.kind === 'pkg' && !crowded) || id === 'app')) {
         c.fillStyle = COL.white; c.font = 'bold 10px ui-monospace, Menlo, monospace'; c.textAlign = 'center';
         c.fillText(n.name.split('@')[0], p.x, p.y - s - 5);
       }
@@ -580,12 +584,20 @@
         c.fillStyle = n.state === 'down' ? COL.red : n.kind === 'pkg' || id === 'app' ? COL.white : '#8fb8b2';
         c.font = (n.kind === 'dep' || n.kind === 'base' ? '10px' : 'bold 11px') + ' ui-monospace, Menlo, monospace';
         c.textAlign = 'center';
-        c.fillText(hidden ? '???' : n.name, p.x, p.y + s + 13);
+        if (!beside) c.fillText(hidden ? '???' : n.name, p.x, p.y + s + 13);
         const tags = [];
         if (game.stats.obs >= 1 || n.visited) { if (n.risk >= 3) tags.push('☠'); else if (n.risk === 2) tags.push('▲'); }
         if (n.state === 'down') tags.push('DOWN');
         if (n.pinned) tags.push('pinned');
-        if (tags.length) { c.fillStyle = n.state === 'down' ? COL.red : COL.amber; c.font = '9px ui-monospace, Menlo, monospace'; c.fillText(tags.join(' '), p.x, p.y - s - 6); }
+        if (beside && id === 'app') c.fillText(n.name, p.x, p.y + s + 13);
+        else if (beside) {
+          const txt = [hidden ? '???' : n.kind === 'pkg' ? n.name.split('@')[0] : n.name].concat(tags).join(' '), ink = c.fillStyle;
+          c.fillStyle = '#05090b';
+          c.fillRect(p.x + s + 5, p.y - 6, txt.length * (n.kind === 'pkg' ? 6.7 : 6.1) + 3, 12);
+          c.fillStyle = ink;
+          c.textAlign = 'left';
+          c.fillText(txt, p.x + s + 7, p.y + 4);
+        } else if (tags.length) { c.fillStyle = n.state === 'down' ? COL.red : COL.amber; c.font = '9px ui-monospace, Menlo, monospace'; c.fillText(tags.join(' '), p.x, p.y - s - 6); }
       }
     }
     return pos;

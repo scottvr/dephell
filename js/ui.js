@@ -86,11 +86,13 @@
     // a charge bought and not yet placed: say where it goes
     if (run.tools.container) return `You hold a <b>Container</b>: <kbd>Tab</kbd> map, pick a dependency, press <kbd>C</kbd>. Its outages will stay its own.`;
     if (run.tools.pin) return `You hold a <b>Pin</b>: <kbd>Tab</kbd> map, pick an unvetted node, press <kbd>P</kbd>. The pager will skip it.`;
+    if (run.allDone && run.cur === 'app') return 'Nothing left to install, and everything is vetted. Clock out at the west door, or <kbd>Tab</kbd> map, uninstall something (<kbd>X</kbd>) and install it again.';
     if (run.cur === 'app') {
       if (!pk.length) return 'Walk up to the <b>REGISTRY</b> terminal and press <kbd>E</kbd>. Every package is a power — and a dungeon.';
       if (!run.offerTaken && run.offers.length) return 'The registry has new packages (<kbd>E</kbd> at the terminal). East doors lead into your dependencies.';
       if (S.canDeploy(game)) return `${S.features(game)} features shipped: the <b>DEPLOY</b> door (west) is open — or keep vetting to harden your build first.`;
-      return 'East doors lead into your packages. Clear a package\'s room to <b>integrate</b> it (ship the feature).';
+      if (room.moreDoors) return `East doors show what needs you most. The other ${room.moreDoors} rooms are on the map: <kbd>Tab</kbd>, pick one, <kbd>Enter</kbd>.`;
+      return `East doors lead into your packages. Clear a package's room to <b>integrate</b> it${run.explore ? '' : ' (ship the feature)'}.`;
     }
     if (room.cleared) return 'Vetted. East doors go deeper into the tree · west goes back · <kbd>Tab</kbd> map + fast travel';
     return '';
@@ -133,7 +135,7 @@
     }
     const pct = Math.max(0, Math.round((run.stability / run.maxStability) * 100));
     $('stb-fill').style.width = pct + '%';
-    setText('stb-val', String(Math.max(0, Math.ceil(run.stability))));
+    setText('stb-val', run.god ? '∞' : String(Math.max(0, Math.ceil(run.stability))));
     setClass('m-stb', 'meter' + (pct < 30 ? ' low' : pct < 60 ? ' mid' : ''));
     setText('commits', String(run.commits));
     setText('debt', String(Math.round(run.debt)));
@@ -147,7 +149,14 @@
     // rooms left against rooms still to vet: amber once vetting everything no longer fits
     const todo = Object.keys(g.nodes).filter((id) => id !== 'app' && g.nodes[id].state !== 'vetted').length;
     const todoTxt = run.freeze ? '' : ` <span style="color:${todo > run.ticksLeft ? '#ffc24a' : '#5d8a86'}">· ${todo} unvetted</span>`;
-    setHTML('train', `<h2>RELEASE TRAIN <b>${run.freeze ? 'CHANGE FREEZE' : 'T-' + run.ticksLeft + ' rooms'}${todoTxt}</b></h2>` +
+    if (run.explore) {
+      const own = S.catalog.filter((p) => g.nodes[p]).length;
+      setHTML('train', `<h2>20% TIME <b>room ${run.tick} <span style="color:#5d8a86">· ${todo} unvetted</span></b></h2>` +
+        `<div class="pips"><i>${'■'.repeat(S.catalog.length - own)}</i>${'■'.repeat(own)}</div>` +
+        `<div>installed <b style="color:#5bff8a">${own}/${S.catalog.length}</b>` +
+        (own === S.catalog.length ? ' <span style="color:#5d8a86">· that is all</span>'
+          : run.offerTaken || !run.offers.length ? ` <span style="color:#5d8a86">· registry restocks in ${run.restockIn}</span>` : ' <span style="color:#5bff8a">· registry: NEW</span>') + '</div>');
+    } else setHTML('train', `<h2>RELEASE TRAIN <b>${run.freeze ? 'CHANGE FREEZE' : 'T-' + run.ticksLeft + ' rooms'}${todoTxt}</b></h2>` +
       `<div class="pips"><i>${'■'.repeat(used)}</i>${'■'.repeat(run.ticksLeft)}</div>` +
       `<div>features shipped <b style="color:${feats >= TUNE.featuresNeeded ? '#5bff8a' : '#ffc24a'}">${feats}/${TUNE.featuresNeeded}</b>` +
       (run.offerTaken || run.freeze ? ` <span style="color:#5d8a86">· registry restocks in ${run.restockIn}</span>` : ' <span style="color:#5bff8a">· registry: NEW</span>') + '</div>');
@@ -163,7 +172,14 @@
     setHTML('pager', `<h2>PAGER</h2>${ptxt}`);
     setClass('pager', pg.in === 1 && pg.target && run.phase === 'run' ? 'hot' : '');
     // packages
-    const rows = G.packages(g).map((p) => {
+    // exploring can install all of them: past what fits, list the ones with something to say first
+    let shown = G.packages(g), more = 0;
+    if (run.explore && shown.length > 9) {
+      const rank = (p) => ({ down: 0, conflict: 1, ok: 2, hard: 3 }[S.pkgStatus(game, p)]);
+      more = shown.length - 8;
+      shown = shown.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+    }
+    const rows = shown.map((p) => {
       const s = S.pkgStatus(game, p), n = g.nodes[p];
       const icon = { ok: '●', hard: '★', down: '✖', conflict: '⚡' }[s];
       let txt = PACKAGES[p].power.split('  ')[0];
@@ -175,7 +191,7 @@
     });
     const tl = run.tools;
     const flag = st.flag ? `<div class="tl">FLAG <b>[Q]</b> ${game.player.flagCd > 0 ? Math.ceil(game.player.flagCd) + 's' : 'ready'}</div>` : '';
-    setHTML('pkgs', `<h2>PACKAGES</h2>${rows.join('') || '<div class="none">none installed. patch gun only.</div>'}` + flag +
+    setHTML('pkgs', `<h2>PACKAGES</h2>${rows.join('') || '<div class="none">none installed. patch gun only.</div>'}${more ? `<div class="none">+${more} more on the map</div>` : ''}` + flag +
       (tl.pin + tl.container + tl.rollback ? `<div class="tl">pin <b>${tl.pin}</b> · container <b>${tl.container}</b> · rollback <b>${tl.rollback}</b>${tl.rollback ? ' [R]' : ''}</div>` : ''));
     setHTML('hint', UI.mode ? '' : hintText());
   };
@@ -184,7 +200,7 @@
     const el = $('log');
     const d = document.createElement('div');
     d.className = 'lg-' + entry.kind;
-    d.innerHTML = `<i>T-${String(entry.left).padStart(2, '0')}</i> ${esc(entry.text)}`;
+    d.innerHTML = `<i>${DH.Reports.when(entry)}</i> ${esc(entry.text)}`;
     el.appendChild(d);
     while (el.children.length > 12) el.removeChild(el.firstChild);
   };
@@ -258,6 +274,7 @@
     const run = game.run, g = run.graph, obs = game.stats.obs;
     let body;
     if (run.freeze) body = `<div class="empty"><b>CHANGE FREEZE</b>The registry is read-only. Tools are still for sale. Deploy when ready.</div>`;
+    else if (S.ownsAll(game)) body = `<div class="empty"><b>You have installed everything.</b>There are no other packages. Tools are still for sale.</div>`;
     else if (run.offerTaken || !run.offers.length) body = `<div class="empty"><b>Registry is rebuilding its index.</b>New packages in ${run.restockIn} room${run.restockIn === 1 ? '' : 's'}. Go vet something.</div>`;
     else {
       body = '<div class="cards">' + run.offers.map((id, i) => {
@@ -285,7 +302,7 @@
       if (tl.id === 'tests' && run.obsBase >= 3) no = true;
       if (tl.id === 'drink' && run.stability >= run.maxStability) no = true;
       if (tl.id === 'refactor' && run.debt <= 0) no = true;
-      if (tl.id === 'reroll' && (run.offerTaken || run.freeze)) no = true;
+      if (tl.id === 'reroll' && (run.offerTaken || run.freeze || S.ownsAll(game))) no = true;
       if (tl.id === 'force' && (!run.offerTaken || run.freeze || run.offers.every((id) => g.nodes[id]))) no = true;
       return `<div class="tool${no ? ' no' : ''}" data-tool="${tl.id}" data-i="${i}"><i>${tl.cost}c</i><b>[${'4567890-='[i]}] ${esc(tl.name)}</b><span>${esc(tl.desc)}</span></div>`;
     }).join('');
@@ -387,7 +404,16 @@
   }
 
   // ---- deploy
+  function renderClockOut() {
+    const g = game.run.graph, ids = Object.keys(g.nodes).filter((id) => id !== 'app');
+    const open = ids.filter((id) => g.nodes[id].state !== 'vetted').length;
+    $('overlay').innerHTML = `<div class="ov"><div class="center"><h2>CLOCK OUT?</h2>
+      <p>No release, no audit, nothing waiting behind this door. Leaving ends this run and shows you what you built.</p>
+      <ul><li class="ok">${G.packages(g).length} package${G.packages(g).length === 1 ? '' : 's'} installed</li><li class="${open ? '' : 'ok'}">${open ? `${open} node${open === 1 ? '' : 's'} you have not vetted` : 'nothing left unvetted'}</li></ul>
+      <div class="btns"><span class="btn" data-act="ship">ENTER — CLOCK OUT</span><span class="btn dim" data-act="close">E — keep exploring</span></div></div></div>`;
+  }
   function renderDeploy() {
+    if (game.run.explore) { renderClockOut(); return; }
     const run = game.run, plan = S.bossPlan(game), obs = game.stats.obs, feats = S.features(game);
     const can = S.canDeploy(game);
     const real = plan.strikes.filter((s) => s.why !== 'probe');
@@ -407,20 +433,21 @@
 
   // ---- help
   function renderHelp() {
-    $('overlay').innerHTML = `<div class="ov"><span class="close" data-act="close"><kbd>H</kbd> close</span><h2>HOW TO SHIP</h2>
-      <div class="lede">You are the last engineer awake. Ship v1.0 before the release train leaves.</div><div class="help">
+    const ex = game.run.explore;
+    $('overlay').innerHTML = `<div class="ov"><span class="close" data-act="close"><kbd>H</kbd> close</span><h2>${ex ? 'HOW TO EXPLORE' : 'HOW TO SHIP'}</h2>
+      <div class="lede">${ex ? '20% time: no deadline and no release. Install things and see what they drag in.' : 'You are the last engineer awake. Ship v1.0 before the release train leaves.'}</div><div class="help">
       <div><h4>THE LOOP</h4>
       <p>1. At the <b>REGISTRY</b> (in <b>app</b>) install a package. You get its power immediately.</p>
-      <p>2. Its dependency tree becomes new rooms. Clear the package's room to <b>integrate</b> it: that ships a feature.</p>
-      <p>3. Ship ${TUNE.featuresNeeded} features, then walk into the <b>DEPLOY</b> door and beat production.</p>
+      <p>2. Its dependency tree becomes new rooms. Clear the package's room to <b>integrate</b> it${ex ? '' : ': that ships a feature'}.</p>
+      <p>3. ${ex ? 'Keep going as long as you like. The west door of app, <b>CLOCK OUT</b>, ends the run.' : `Ship ${TUNE.featuresNeeded} features, then walk into the <b>DEPLOY</b> door and beat production.`}</p>
       <h4>THE CLOCK</h4>
-      <p>Every room you clear moves the train one step. At T-0: change freeze. No new installs or vetting, but outages can still be fixed. Then deploy with what you have.</p>
+      <p>${ex ? 'There is no clock and no change freeze. Clearing rooms still restocks the registry, and the pager still goes off.' : `Every room you clear moves the train one step. At T-0: change freeze. No new installs or vetting, but outages can still be fixed. Then deploy with what you have.`}</p>
       <h4>THE GRAPH</h4>
       <p><span class="a">□ Unvetted</span> nodes are liabilities. Every few rooms the <b>pager</b> takes one <span class="r">■ down</span>, and every package that depends on it — directly or transitively — goes <span class="r">offline</span> until you clear its room (or hotfix it for debt).</p>
       <p><span class="g">■ Vetted</span> nodes are safe. Vet a package's <i>whole</i> tree and it becomes <span class="g">★ hardened</span>: a stronger power.</p>
       <p><span class="m">Version conflicts</span>: two packages needing different majors of one library. Each fight, one side fails to load — until you vet both versions or buy a shim.</p></div>
       <div><h4>PRODUCTION</h4>
-      <p>The boss strikes every unvetted node, breaks every shim, and force-upgrades every pin, mid-fight. Vetted nodes hold. What it <i>is</i> depends on what you built.</p>
+      <p>${ex ? 'Not today. There is no boss.' : 'The boss strikes every unvetted node, breaks every shim, and force-upgrades every pin, mid-fight. Vetted nodes hold. What it <i>is</i> depends on what you built.'}</p>
       <h4>NUMBERS</h4>
       <p><b>Stability</b> is health. <b>Commits</b> buy tools at the registry. <b>Tech debt</b> makes rooms nastier and the pager faster. <b>Observability</b> shows risks, enemy health, and pager forecasts.</p>
       <h4>CONTROLS</h4>
@@ -434,11 +461,15 @@
 
   // ---- title + report
   function pickProject(id) { UI.project = id; DH.Audio.sfx('ui'); $('full').innerHTML = titleHTML(); }
+  UI.cheats = {};
+  const cheatLine = () => [UI.cheats.iddqd && '<b>IDDQD</b> nothing can hurt you', UI.cheats.idkfa && '<b>IDKFA</b> no clock, no freeze, no boss']
+    .filter(Boolean).concat(UI.cheats.iddqd || UI.cheats.idkfa ? ['runs are not recorded'] : []).join(' · ');
   function titleHTML() {
     const m = hooks.meta();
     return `<h1 id="title-logo">DEPENDENCY<br><span>HELL</span></h1>
       <div class="tagline">An action roguelite about surviving the software you installed.</div>
-      <div class="pitch">Every package is a power. Every package is also a dungeon: its dependency tree becomes rooms you must clear before the pager finds them. Ship three features before the release train leaves. Production will audit whatever you built.</div>
+      <div class="pitch">Every package is a power. Every package is also a dungeon: its dependency tree becomes rooms you must clear before the pager finds them. ${UI.cheats.idkfa ? 'Nothing to ship and nobody waiting. Look around for as long as you like.' : 'Ship three features before the release train leaves. Production will audit whatever you built.'}</div>
+      ${cheatLine() ? `<div class="cheats">${cheatLine()}</div>` : ''}
       <div class="projects">${Object.keys(PROJECTS).map((id, i) => {
         const pj = PROJECTS[id], rec = (m.proj || {})[id];
         return `<div class="proj${id === UI.project ? ' sel' : ''}" data-proj="${id}"><div class="lv"><kbd>${i + 1}</kbd> ${esc(pj.level)}</div><h3>${esc(pj.name)}</h3>
@@ -464,7 +495,7 @@
       <div class="stats">${r.stats.map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('')}</div>
       <h4>TIMELINE</h4><div class="tl">${r.timeline.map((e) => `<div class="${e.bad ? 'bad' : e.good ? 'good' : ''}"><i>${e.t}</i> ${esc(e.text)}</div>`).join('')}</div></div>`;
     return `<div class="report${r.won ? ' won' : ''}">${left}${right}<div class="grade" style="color:${r.won ? '#5bff8a' : '#ff4d5e'}">${r.grade}</div>
-      <div class="again">▶ ENTER — NEXT SPRINT <span data-act="projects">C — change project</span></div><div class="seed">${esc(PROJECTS[game.run.project].name.toLowerCase())} · run #${m.runs} · seed ${r.seed} · ${esc(r.identity)}</div></div>`;
+      <div class="again">▶ ENTER — NEXT SPRINT <span data-act="projects">C — change project</span></div><div class="seed">${esc(PROJECTS[game.run.project].name.toLowerCase())} · ${r.cheats.length ? r.cheats.join(' + ') + ' · not recorded' : 'run #' + m.runs} · seed ${r.seed} · ${esc(r.identity)}</div></div>`;
   }
   function drawReportGraph() {
     const cv = $('report-graph');
@@ -512,7 +543,7 @@
     const tl = TOOLS.find((t) => t.id === id);
     if (ok && tl) $('toolhow').innerHTML = `<b>Bought ${esc(tl.name)}.</b> ${esc(tl.how)}`;
   }
-  function ship() { UI.close(); S.deploy(game); }
+  function ship() { UI.close(); if (game.run.explore) S.clockOut(game); else S.deploy(game); }
 
   // Returns true if the key was consumed by an overlay.
   UI.key = function (code, e) {
@@ -558,7 +589,7 @@
       else if (code === 'KeyX') mapAct('uninstall');
       return true;
     }
-    if (UI.mode === 'deploy') { if (code === 'Enter' && S.canDeploy(game)) ship(); else if (code === 'KeyE' && !e.repeat) UI.close(); return true; }
+    if (UI.mode === 'deploy') { if (code === 'Enter' && (S.canDeploy(game) || S.canClockOut(game))) ship(); else if (code === 'KeyE' && !e.repeat) UI.close(); return true; }
     if (UI.mode === 'help') { if (code === 'KeyH' || code === 'Enter') UI.close(); return true; }
     return true;
   };

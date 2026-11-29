@@ -22,6 +22,9 @@
     replicaDamage: 0.6,
     orbitRadius: 26, // micro-everything's sidecars; wide enough to reach an enemy you are fighting // a kubernot replica fires your whole volley at this fraction of your damage
     flagDebt: 3,
+    // ?idkfa: a run with no clock has no natural ceiling, so fights stop getting harder about where a
+    // normal sprint ends, and app shows only as many east doors as fit (the map reaches the rest)
+    explore: { tick: 14, packages: 5, debtLevel: 2, doors: 6 },
   };
 
   // ---------------------------------------------------------------- base player stats

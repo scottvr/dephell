@@ -22,7 +22,7 @@
 
   function log(game, kind, text, data) {
     const run = game.run;
-    const entry = Object.assign({ kind, text, tick: run.tick, left: run.ticksLeft, time: run.time }, data || {});
+    const entry = Object.assign({ kind, text, tick: run.tick, left: run.explore ? null : run.ticksLeft, time: run.time }, data || {});
     run.log.push(entry);
     emit(game, 'log', { entry });
     game.dirty = true;
@@ -63,12 +63,15 @@
     };
   }
 
-  S.newGame = function (seed, projectId) {
+  // cheats (URL options, off by default, independent): iddqd = nothing hurts you; idkfa = no clock, no
+  // freeze, no boss, just the graph. A run with either on is not recorded.
+  S.newGame = function (seed, projectId, cheats) {
+    cheats = cheats || {};
     const project = PROJECTS[projectId] ? projectId : 'greenfield';
     const pj = PROJECTS[project];
     const ticks = pj.ticks || TUNE.ticksTotal, restock = pj.restock || TUNE.restockEvery;
     const run = {
-      project, ticksTotal: ticks, restockEvery: restock,
+      project, ticksTotal: ticks, restockEvery: restock, god: !!cheats.iddqd, explore: !!cheats.idkfa, allDone: false,
       seed: seed >>> 0, rng: DH.makeRng(seed), crng: DH.makeRng((seed ^ 0x9e3779b9) >>> 0), tick: 0, ticksLeft: ticks, time: 0,
       stability: TUNE.stability, maxStability: TUNE.stability, commits: pj.commits != null ? pj.commits : 3, debt: 0, obsBase: pj.obs || 1,
       graph: Graph.make(), cur: 'app', offers: [], offerTaken: false, restockIn: restock,
@@ -83,7 +86,10 @@
       ebullets: [], pickups: [], puddles: [], fx: [], floaters: [], beams: [], rings: [], marks: [],
       events: [], shake: 0, hitstop: 0, freezeT: 0, intro: 0, t: 0, flowT: 0, flow: null, dirty: true, nextId: 1, prompt: null,
     };
-    log(game, 'start', project === 'greenfield' ? 'run started: ship v1.0' : `run started: ${pj.name.toLowerCase()}, ship v1.0`);
+    if (run.explore) log(game, 'start', `run started: ${pj.name.toLowerCase()}, nothing to ship`);
+    else log(game, 'start', project === 'greenfield' ? 'run started: ship v1.0' : `run started: ${pj.name.toLowerCase()}, ship v1.0`);
+    if (run.god) log(game, 'cheat', 'IDDQD: nothing can hurt you (run not recorded)');
+    if (run.explore) log(game, 'cheat', 'IDKFA: no clock, no freeze, no boss (run not recorded)');
     // What the project hands you: packages already in the graph, some already shipped, none of it vetted.
     for (const st of pj.start || []) {
       const def = PACKAGES[st.pkg];
@@ -221,15 +227,17 @@
   function advanceTick(game) {
     const run = game.run;
     run.tick++;
-    run.ticksLeft = Math.max(0, run.ticksLeft - 1);
+    if (!run.explore) run.ticksLeft = Math.max(0, run.ticksLeft - 1); // no countdown: T-0, and so the freeze, never comes
     const nodes = run.graph.nodes;
     const pins = Object.keys(nodes).filter((id) => nodes[id].pinned).length;
     if (pins) addDebt(game, pins * TUNE.pinDebtPerTick, 'pinned versions');
     if (--run.restockIn <= 0 && run.ticksLeft > 0) {
       rollOffers(game);
       run.restockIn = run.restockEvery;
-      log(game, 'restock', 'registry: new packages available');
-      emit(game, 'restock');
+      if (run.offers.length) {
+        log(game, 'restock', 'registry: new packages available');
+        emit(game, 'restock');
+      }
       grow(game);
     }
     // the pager stops once the train leaves: no incident lands on the room that starts the freeze
@@ -249,11 +257,25 @@
   // Nothing left to vet and nothing on offer: the backlog refills rather than deadlocking the run.
   function earlyRestock(game) {
     const run = game.run, g = run.graph;
-    if (!run.offerTaken || run.freeze || Object.keys(g.nodes).some((id) => g.nodes[id].state !== 'vetted')) return;
+    // an empty shelf counts as taken: uninstalling something after installing everything must reopen it
+    if ((!run.offerTaken && run.offers.length) || run.freeze || S.ownsAll(game) || Object.keys(g.nodes).some((id) => g.nodes[id].state !== 'vetted')) return;
     rollOffers(game);
     run.restockIn = run.restockEvery;
     log(game, 'restock', 'registry: everything is vetted, so the backlog refilled early');
     emit(game, 'restock');
+  }
+
+  S.catalog = Object.keys(PACKAGES).filter((p) => !PACKAGES[p].starter);
+  S.ownsAll = (game) => S.catalog.every((p) => game.run.graph.nodes[p]);
+  // Exploring has no win, but it does have an end: every package installed and every node vetted.
+  S.nothingLeft = (game) => S.ownsAll(game) && Object.values(game.run.graph.nodes).every((n) => n.state === 'vetted');
+  function checkAllDone(game) {
+    const run = game.run, done = S.nothingLeft(game);
+    if (run.explore && done && !run.allDone) {
+      log(game, 'complete', 'nothing left to install, and everything is vetted');
+      banner(game, 'INBOX ZERO', 'Nothing left to install. Everything is vetted. Nobody will believe you.', 'good');
+    }
+    run.allDone = done;
   }
 
   // ------------------------------------------------------------------ meta actions (registry / map)
@@ -280,7 +302,7 @@
       if (c.pkgs.length) log(game, 'coupled', `${def.name} now shares ${g.nodes[c.id].name} with ${c.pkgs.map((p) => g.nodes[p].name).join(', ')}`, { node: c.id, pkg: id });
     }
     if (!pv.conflicts.length) banner(game, 'INSTALLED ' + def.name.toUpperCase(), `${def.power.split('  ')[0]} online  ·  +${added.length} room${added.length === 1 ? '' : 's'} added to the dungeon`, 'info');
-    game.room.doors = buildDoors(g, run.cur);
+    setDoors(game, game.room);
     refresh(game);
     emit(game, 'installed', { id, added });
     sfx(game, 'install');
@@ -302,9 +324,10 @@
     run.stats.uninstalls++;
     delete run.suppressed[pkgId];
     log(game, 'uninstall', `uninstalled ${name}: -${removed.length} node${removed.length === 1 ? '' : 's'}`, { pkg: pkgId, removed });
-    game.room.doors = buildDoors(g, run.cur);
+    setDoors(game, game.room);
     refresh(game);
     earlyRestock(game);
+    checkAllDone(game);
     sfx(game, 'down');
     return true;
   };
@@ -341,7 +364,7 @@
         log(game, 'refactor', 'refactored: -20 debt');
         break;
       case 'reroll':
-        if (run.offerTaken || run.freeze) return false;
+        if (run.offerTaken || run.freeze || S.ownsAll(game)) return false;
         rollOffers(game);
         break;
       case 'force': {
@@ -432,7 +455,17 @@
     return true;
   };
 
-  S.canDeploy = (game) => game.run.phase === 'run' && game.run.cur === 'app' && (game.run.freeze || S.features(game) >= TUNE.featuresNeeded);
+  // exploring: the west door of app ends the run whenever you like, with a summary and no boss
+  S.canClockOut = (game) => game.run.explore && game.run.cur === 'app' && roomIdle(game);
+  S.clockOut = function (game) {
+    if (!S.canClockOut(game)) return false;
+    game.run.phase = 'done';
+    log(game, 'clockout', 'clocked out');
+    emit(game, 'clockout');
+    return true;
+  };
+
+  S.canDeploy = (game) => !game.run.explore && game.run.phase === 'run' && game.run.cur === 'app' && (game.run.freeze || S.features(game) >= TUNE.featuresNeeded);
 
   // What prod will do to you. Shown on the deploy confirm (detail scales with observability).
   S.bossPlan = function (game) {
@@ -497,7 +530,24 @@
   ];
 
 
-  function buildDoors(g, id) {
+  // With more east rooms than `max`, show the ones that need you: down, then unvetted, then packages
+  // with something unvetted under them, newest first. `keep` (the room you came from) always shows.
+  function pickDoors(g, ids, max, keep) {
+    if (ids.length <= max) return ids;
+    const rank = (d) => {
+      const n = g.nodes[d];
+      if (d === keep) return -1;
+      if (n.state !== 'vetted') return n.state === 'down' ? 0 : 1;
+      return n.kind === 'pkg' && !Graph.isHardened(g, d) ? 2 : 3;
+    };
+    return ids.slice().sort((a, b) => rank(a) - rank(b) || g.nodes[b].bornTick - g.nodes[a].bornTick).slice(0, max);
+  }
+  function setDoors(game, room, keep) {
+    const g = game.run.graph, max = game.run.explore ? TUNE.explore.doors : Infinity;
+    room.doors = buildDoors(g, room.id, max, keep);
+    room.moreDoors = Math.max(0, g.nodes[room.id].deps.length - max);
+  }
+  function buildDoors(g, id, max, keep) {
     const n = g.nodes[id];
     const doors = [];
     const side = (ids, s) => {
@@ -507,7 +557,7 @@
       });
     };
     side(id === 'app' ? ['prod'] : n.parents, 'W');
-    side(n.deps, 'E');
+    side(pickDoors(g, n.deps, max || Infinity, keep), 'E');
     return doors;
   }
   S.buildDoors = buildDoors;
@@ -595,13 +645,13 @@
     }
   }
 
-  function buildRoom(game, id) {
+  function buildRoom(game, id, fromId) {
     const run = game.run;
     const g = run.graph;
     const node = g.nodes[id];
     const rng = DH.makeRng(DH.hashStr(id) ^ run.seed ^ (node.state === 'down' ? run.tick * 7919 : 0));
     const room = makeRoom(id, id === 'app' ? 'hub' : 'combat');
-    room.doors = buildDoors(g, id);
+    setDoors(game, room, fromId);
     if (id === 'app') return room;
     applyTemplate(room, 1 + rng.int(TEMPLATES.length - 1));
     if (node.eco === 'yaml') {
@@ -624,11 +674,15 @@
 
   // Difficulty follows progress through the release. A clock longer than the standard one (the
   // Starter Template) ramps over its whole length instead of running past the standard end.
-  const progressTick = (run) => (run.ticksTotal > TUNE.ticksTotal ? (run.tick * TUNE.ticksTotal) / run.ticksTotal : run.tick);
+  // A run with no clock (?idkfa) stops ramping where a normal one would have ended.
+  const progressTick = (run) => {
+    const t = run.ticksTotal > TUNE.ticksTotal ? (run.tick * TUNE.ticksTotal) / run.ticksTotal : run.tick;
+    return run.explore ? Math.min(t, TUNE.explore.tick) : t;
+  };
 
   function planWaves(game, node, rng, incident) {
     const run = game.run;
-    const lvl = S.debtLevel(run);
+    const lvl = run.explore ? Math.min(S.debtLevel(run), TUNE.explore.debtLevel) : S.debtLevel(run);
     let budget = 4 + Math.min(node.depth, 3) * 1.5 + Math.min(progressTick(run), 14) * 0.7 + lvl + (node.kind === 'pkg' ? 2 : 0) + (incident ? 2 : 0);
     const table = ECO[node.eco] || ECO.core;
     const types = Object.keys(table);
@@ -692,7 +746,8 @@
   function spawnEnemy(game, type, x, y, elite, extra) {
     const def = ENEMIES[type];
     const run = game.run;
-    const scale = 1 + 0.1 * progressTick(run) + 0.25 * Graph.packages(run.graph).length;
+    const owned = Graph.packages(run.graph).length;
+    const scale = 1 + 0.1 * progressTick(run) + 0.25 * (run.explore ? Math.min(owned, TUNE.explore.packages) : owned);
     const e = Object.assign({
       id: game.nextId++, type, name: def.name, x, y, r: def.r, spd: def.spd, dmg: def.dmg,
       hp: def.hp * scale, maxHp: def.hp * scale, t: 0, st: 'seek', stT: 0, flash: 0, kx: 0, ky: 0, elite: !!elite,
@@ -727,7 +782,7 @@
     g.nodes[id].visited = true;
     game.enemies = []; game.bullets = []; game.ebullets = []; game.pickups = []; game.puddles = [];
     game.beams = []; game.rings = []; game.marks = []; game.fx = []; game.floaters = []; game.freezeT = 0;
-    const room = (game.room = buildRoom(game, id));
+    const room = (game.room = buildRoom(game, id, fromId));
     const p = game.player;
     const back = fromId && room.doors.find((d) => d.to === fromId);
     const entry = back || room.doors.find((d) => d.side === 'W');
@@ -802,6 +857,12 @@
   function hurt(game, dmg, source, shot) {
     const run = game.run, p = game.player;
     if (p.inv > 0 || (run.phase !== 'run' && run.phase !== 'boss')) return;
+    if (run.god) { // the only place stability is lost; ahead of the shield so it is never spent
+      p.inv = 0.8;
+      floater(game, p.x, p.y - 12, 'WONTFIX', '#ffe14a');
+      sfx(game, 'shield');
+      return;
+    }
     if (p.shield > 0) {
       p.shield--;
       p.inv = 0.6;
@@ -827,7 +888,7 @@
       run.phase = 'lost';
       const nodes = run.graph.nodes;
       run.death = {
-        source, node: run.cur, tick: run.tick, left: run.ticksLeft,
+        source, node: run.cur, tick: run.tick, left: run.explore ? null : run.ticksLeft,
         degraded: Object.assign({}, run.degraded), suppressed: Object.assign({}, run.suppressed),
         obs: game.stats.obs, inBoss: run.cur === 'prod',
         unvetted: Object.keys(nodes).filter((id) => nodes[id].state === 'unvetted').length,
@@ -1551,8 +1612,9 @@
     if (wasDown) log(game, 'resolved', `incident resolved: ${node.name} is back up and vetted`, { node: room.id });
     else if (node.kind === 'pkg') {
       const f = S.features(game);
-      log(game, 'integrated', `integrated ${node.name}: feature ${f}${f <= TUNE.featuresNeeded ? '/' + TUNE.featuresNeeded : ''} shipped`, { node: room.id });
-      banner(game, 'FEATURE SHIPPED', `${node.name} integrated  ·  ${Math.min(f, TUNE.featuresNeeded)}/${TUNE.featuresNeeded}` + (f === TUNE.featuresNeeded ? '  ·  the DEPLOY door is open' : ''), 'good');
+      log(game, 'integrated', run.explore ? `integrated ${node.name}` : `integrated ${node.name}: feature ${f}${f <= TUNE.featuresNeeded ? '/' + TUNE.featuresNeeded : ''} shipped`, { node: room.id });
+      if (run.explore) banner(game, 'INTEGRATED', `${node.name}  ·  ${Graph.packages(g).length} of ${S.catalog.length + Graph.packages(g).filter((x) => PACKAGES[x].starter).length} packages installed`, 'good');
+      else banner(game, 'FEATURE SHIPPED', `${node.name} integrated  ·  ${Math.min(f, TUNE.featuresNeeded)}/${TUNE.featuresNeeded}` + (f === TUNE.featuresNeeded ? '  ·  the DEPLOY door is open' : ''), 'good');
     } else log(game, 'vetted', `vetted ${node.name}`, { node: room.id });
     floater(game, game.player.x, game.player.y - 16, wasDown ? 'BACK UP' : 'VETTED', '#5bff8a');
     for (const pk of Graph.packages(g)) {
@@ -1568,7 +1630,8 @@
     advanceTick(game);
     refresh(game);
     earlyRestock(game);
-    room.doors = buildDoors(g, room.id);
+    checkAllDone(game);
+    setDoors(game, room);
     emit(game, 'clear', { id: room.id, wasDown });
     sfx(game, 'clear');
   }
@@ -1667,7 +1730,7 @@
   S.step = function (game, dt, inp) {
     const run = game.run;
     game.t += dt;
-    if (run.phase === 'lost' || run.phase === 'won') { updateFx(game, dt); if (game.hitstop > 0) game.hitstop -= dt; return; }
+    if (run.phase === 'lost' || run.phase === 'won' || run.phase === 'done') { updateFx(game, dt); if (game.hitstop > 0) game.hitstop -= dt; return; }
     if (game.hitstop > 0) { game.hitstop -= dt; return; }
     if (game.intro > 0) { game.intro -= dt; updateFx(game, dt); return; }
     run.time += dt;

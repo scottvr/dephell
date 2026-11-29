@@ -6,7 +6,9 @@
   const { TUNE, PACKAGES } = DH.content;
 
   const list = (arr) => (arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1]);
-  const T = (e) => 'T-' + String(e.left).padStart(2, '0');
+  // T-minus on the release clock; a run with no clock (?idkfa) counts rooms up instead
+  const T = (e) => (e.left == null ? 'R' + String(e.tick).padStart(2, '0') : 'T-' + String(e.left).padStart(2, '0'));
+  R.when = T;
 
   function debtLabel(d) {
     return d <= 0 ? 'Suspiciously clean' : d < 25 ? 'Manageable' : d < 50 ? 'Compounding' : d < 80 ? 'Glowing' : 'Haunted';
@@ -35,7 +37,13 @@
   }
 
   function timeline(f, max) {
-    const keep = ['install', 'incident', 'conflict', 'hotfix', 'shim', 'pin', 'hardened', 'averted', 'freeze', 'deploy', 'strike', 'held', 'rollback', 'uninstall', 'resolved', 'grew', 'death', 'win'];
+    if (f.run.phase === 'done') {
+      // a clocked-out run is a travelogue, not an inquest: what you found, what broke, how it ended
+      const ev = f.log.filter((e) => ['install', 'hardened', 'incident', 'complete', 'clockout'].includes(e.kind));
+      const n = 9, pick = ev.length <= n ? ev : Array.from({ length: n - 2 }, (_, i) => ev[Math.floor((i * (ev.length - 2)) / (n - 2))]).concat(ev.slice(-2));
+      return pick.map((e) => ({ t: T(e), text: e.text, bad: e.kind === 'incident', good: e.kind !== 'incident' && e.kind !== 'install' }));
+    }
+    const keep = ['install', 'incident', 'conflict', 'hotfix', 'shim', 'pin', 'hardened', 'averted', 'freeze', 'deploy', 'strike', 'held', 'rollback', 'uninstall', 'resolved', 'grew', 'death', 'win', 'complete', 'clockout'];
     let ev = f.log.filter((e) => keep.includes(e.kind));
     const bad = ['incident', 'conflict', 'strike', 'death', 'hotfix', 'grew'];
     if (ev.length > max) {
@@ -45,7 +53,7 @@
       while (must.length < max && rest.length) must.push(rest.shift());
       ev = must.sort((a, b) => f.log.indexOf(a) - f.log.indexOf(b)).slice(-max);
     }
-    return ev.map((e) => ({ t: e.kind === 'strike' || e.kind === 'held' || e.kind === 'win' || (e.kind === 'death' && f.run.death && f.run.death.inBoss) ? 'PROD' : T(e), text: e.text, bad: bad.includes(e.kind), good: ['hardened', 'averted', 'held', 'win', 'resolved'].includes(e.kind) }));
+    return ev.map((e) => ({ t: e.kind === 'strike' || e.kind === 'held' || e.kind === 'win' || (e.kind === 'death' && f.run.death && f.run.death.inBoss) ? 'PROD' : T(e), text: e.text, bad: bad.includes(e.kind), good: ['hardened', 'averted', 'held', 'win', 'resolved', 'complete', 'clockout'].includes(e.kind) }));
   }
 
   function architecture(f) {
@@ -125,7 +133,7 @@
       });
       s += ' At the time, ' + parts.join('; ') + '.';
       if (incidentNode && incidentNode.yanked) s += ` ${incidentNode.name} had been vetted; its author unpublished it anyway. Only a pin (vendoring a copy) stops that.`;
-      else if (incidentNode) s += ` ${incidentNode.name} ${incidentNode.bornTick === 0 && run.project !== 'greenfield' ? 'came with the project' : 'arrived at T-' + String(run.ticksTotal - incidentNode.bornTick).padStart(2, '0')} and was never vetted.`;
+      else if (incidentNode) s += ` ${incidentNode.name} ${incidentNode.bornTick === 0 && run.project !== 'greenfield' ? 'came with the project' : 'arrived at ' + T({ tick: incidentNode.bornTick, left: run.explore ? null : run.ticksTotal - incidentNode.bornTick })} and was never vetted.`;
     } else if (Object.keys(d.suppressed).length) {
       const lib = Object.values(d.suppressed)[0];
       s += ` ${list(Object.keys(d.suppressed).map((p) => nodes[p].name))} had failed to load because of the unresolved ${lib} version conflict.`;
@@ -178,6 +186,7 @@
     const common = {
       seed: DH.seedToCode(run.seed), identity: identity(f), architecture: architecture(f),
       timeline: timeline(f, 12),
+      cheats: [run.god && 'IDDQD', run.explore && 'IDKFA'].filter(Boolean),
       stats: [
         ['Bugs patched', s.kills], ['Rooms cleared', s.rooms], ['Nodes in graph', f.ids.length + 1],
         ['Vetted / unvetted', `${f.vetted.length} / ${f.unvetted.length + f.down.length}`],
@@ -185,6 +194,22 @@
         ['Time', `${mins}:${secs}`],
       ],
     };
+    const ungraded = common.cheats.length > 0; // a cheat run is not recorded, so it is not graded either
+    if (run.phase === 'done') {
+      const owned = f.pk.filter((p) => DH.Sim.catalog.includes(p)).length, open = f.unvetted.length + f.down.length;
+      return Object.assign(common, {
+        won: true, title: 'CLOCKED OUT', sub: `${s.rooms} room${s.rooms === 1 ? '' : 's'} explored. No release, and nobody asked.`,
+        grade: '—',
+        fields: [
+          ['Packages installed', `${owned} of ${DH.Sim.catalog.length}` + (owned === DH.Sim.catalog.length ? '. That is all of them. Why.' : '')],
+          ['Hardened', f.hardened.length ? list(f.hardened.map((p) => f.nodes[p].name)) : 'None yet'],
+          ['Never looked at', open === 0 ? 'Nothing. You read all of it.' : `${open} node${open === 1 ? '' : 's'}`],
+          ['Build identity', identity(f)],
+          ['Final architecture', architecture(f)],
+        ],
+        sections: [['WHAT WENT WELL', wentWell(f)], ['LEFT FOR WHOEVER IS NEXT', actionItems(f, false)]],
+      });
+    }
     if (run.phase === 'won') {
       const hot = s.hotfixes + Object.keys(run.shims).length;
       const version = '1.0.0' + (hot ? `-hotfix.${hot}` : '') + (run.freeze && f.features < TUNE.featuresNeeded ? '-mvp' : '');
@@ -201,9 +226,9 @@
       const points = rubric.reduce((a, r) => a + r[2], 0);
       return Object.assign(common, {
         won: true, title: 'RELEASE COMPLETE', sub: `v${version} is live. The pager is quiet.`,
-        grade: ['D', 'D', 'C', 'C', 'B', 'B', 'A', 'S'][points],
+        grade: ungraded ? '—' : ['D', 'D', 'C', 'C', 'B', 'B', 'A', 'S'][points],
         points,
-        rubric: rubric.map(([k, v, p, max, need]) => `${k} ${v}: ${p}/${max}` + (p < max ? ` (needs ${need})` : '')),
+        rubric: ungraded ? null : rubric.map(([k, v, p, max, need]) => `${k} ${v}: ${p}/${max}` + (p < max ? ` (needs ${need})` : '')),
         fields: [
           ['Version', version],
           ['Defeated', run.boss.name + ' — ' + run.boss.why],
@@ -220,8 +245,8 @@
     }
     const d = run.death;
     return Object.assign(common, {
-      won: false, title: 'POSTMORTEM', sub: d.inBoss ? 'Production outage during release deployment.' : `Total outage at ${T(d)}, ${Math.min(f.features, TUNE.featuresNeeded)}/${TUNE.featuresNeeded} features shipped.`,
-      grade: 'F',
+      won: false, title: 'POSTMORTEM', sub: d.inBoss ? 'Production outage during release deployment.' : run.explore ? `Total outage after ${s.rooms} room${s.rooms === 1 ? '' : 's'}.` : `Total outage at ${T(d)}, ${Math.min(f.features, TUNE.featuresNeeded)}/${TUNE.featuresNeeded} features shipped.`,
+      grade: ungraded ? '—' : 'F',
       fields: [['Root cause', rootCause(f)], ['Build identity', identity(f)], ['Final architecture', architecture(f)]],
       sections: [['NEXT SPRINT, TRY', nextTry(f)], ['CONTRIBUTING FACTORS', factors(f)], ['WHAT WENT WELL', wentWell(f)], ['ACTION ITEMS', actionItems(f, true)]].filter((x) => x[1].length),
     });

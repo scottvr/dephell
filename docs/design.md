@@ -101,6 +101,33 @@ your fire. Sprawl summons it, so before this it was the real reason big-tree pac
 against 13–23% for the others. Now about 40%, most of the gap being prod striking more unvetted
 nodes in a sprawling graph, which is the point.
 
+## Cheats
+
+Two codes, independent of each other and of the project. By tradition the docs and the manual do
+not say what they are; `readCheats` in `js/main.js` does. A run with either on is not
+recorded (`recordEnd` in `js/main.js`) and not graded; the title, the log and the report say so.
+
+- **Invincible** (`run.god`): nothing can hurt you. Checked at the top of `hurt()`, the only place stability is
+  lost. The clock, freeze, boss and pager are untouched.
+- **20% time** (`run.explore`): no goal. It stops the countdown, so T-0 and the freeze
+  never come, and there is no deploy or boss. They go together: without the boss door, a freeze
+  would leave nothing to do. You can still die, unless you are also invincible. The pager stays, because
+  outages are what make the graph matter. The log counts rooms up (`R23`), not T-minus down.
+
+The west door of `app` becomes **Clock Out**, which ends the run (`phase: 'done'`) with a summary.
+Installing all 18 packages and vetting everything takes about 60 rooms. The game then says so; you
+can clock out, or uninstall something and it goes back on offer.
+
+A run that long outgrows what a sprint was sized for, so (`TUNE.explore`, 20% time only):
+
+- Enemy health stops growing at 14 rooms and 5 packages (about 3.7x; uncapped, it reaches 11x), and
+  debt stops making rooms harder at level 2. Debt still speeds up the pager.
+- A room shows at most 6 east doors, because 19 on `app`'s wall would overlap. Down rooms come
+  first, then unvetted ones, then packages that are not hardened. The room you came from always
+  has a door, and the map reaches the rest.
+- The map puts labels beside nodes once rows get tight, and the sidebar lists at most 9 packages,
+  broken ones first.
+
 ## Grades
 
 A run that does not ship is graded **F**. A shipped release scores up to 7 points

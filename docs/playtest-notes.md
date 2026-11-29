@@ -39,10 +39,18 @@ sidebar shows "T-6 rooms · 9 unvetted", amber once finishing no longer fits. Ch
 (docs/design.md): incident response is allowed during a freeze; the pager is silent from the room
 that starts it.
 
+### A way to just explore: no change freeze, no boss, not counted in the stats (Mary)
+Asked for on 2026-11-29: she wants to explore without a "winning" goal.
+**Status:** done, awaiting her verdict. Two independent cheat codes (the owner's idea): one
+removes the clock, freeze and boss, the other makes her invincible, and they work together.
+Neither touches her records. See "Cheats" in docs/design.md.
+
 ### Template: weak starting weapon, and "let me buy better weapons with my commits" (Mary)
 "I didn't know what the container or the pin do anyway."
 **Status:** done in e0946ed. create-whatever-app's shots pierce; `npm i --force` takes a second
 package for commits (its tree still lands on the map); Pin/Container how-tos show on hover.
+**Update 2026-11-28:** she worked out both containers and pins and has used them successfully
+(reported by the owner).
 
 ### Move/aim keys swapped (Mary)
 **Status:** done in 993390b. K on the title or help screen.
