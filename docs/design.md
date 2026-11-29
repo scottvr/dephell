@@ -103,15 +103,19 @@ nodes in a sprawling graph, which is the point.
 
 ## Avatars
 
-Choosing an avatar and its color on the title screen changes looks only. The sim never reads it, and the hitbox
+Choosing an avatar, color, hat and outline (title screen and wardrobe) changes looks only. The sim never reads it, and the hitbox
 is the same for everyone. Names and descriptions are in `AVATARS` (`js/content.js`), and art is in
-`js/sprites.js` (`av_<id>0` and `av_<id>1`). The choices are saved as `look` and `tint` in
-`dephell.meta`, and shown on the report; the manual lists the avatars. Colors are in `TINTS`; they
+`js/sprites.js` (`av_<id>0` and `av_<id>1`). The choices are saved as `look`, `tint`, `hat` and
+`outline` in `dephell.meta`, and shown on the report; the manual lists the avatars. Colors are in `TINTS`; they
 replace the art's `c` and `C`, and `tools/content-lint.js` rejects any that could be mistaken for a
 bullet or an enemy, including under simulated color blindness. An avatar that no longer exists falls back to the first one.
 The rules for the art, and what comes next, are in `docs/avatars-and-classes.md`.
 
-To change one, edit its two grids, look at the `avatars` and `lineup` shots, and run the self-test.
+`SP.avatar` builds each complete look once, on a canvas bigger than the body, so a hat or outline
+never moves the body. Each body has a head position (`HEAD`), and the self-test checks that every hat
+fits every body without being cut off or covering the eyes or the badge spot.
+
+To change one, edit its two grids, look at the `avatars`, `outfits` and `lineup` shots, and run the self-test.
 Keep its id, because that is what players' browsers have saved.
 
 ## Cheats

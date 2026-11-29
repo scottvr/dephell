@@ -3,7 +3,7 @@
 (function () {
   const DH = (window.DH = window.DH || {});
   const S = DH.Sim, G = DH.Graph, Rn = DH.Render;
-  const { TUNE, PACKAGES, PROJECTS, TOOLS, AVATARS, TINTS } = DH.content;
+  const { TUNE, PACKAGES, PROJECTS, TOOLS, AVATARS, TINTS, HATS, OUTLINES } = DH.content;
   const UI = { mode: null, reportAt: 0 };
   const TOOL_KEYS = ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal']; // never letters: WASD/E are in the player's hands
   const $ = (id) => document.getElementById(id);
@@ -38,6 +38,7 @@
         if (who) {
           const pick = e.target.closest('[data-look]');
           const color = e.target.closest('[data-tint]');
+          if (e.target.closest('[data-act="wardrobe"]')) { UI.open('wardrobe'); return; }
           if (pick) pickLook(pick.dataset.look); else if (color) pickTint(color.dataset.tint); else if (e.target.closest('.big')) stepLook(1);
           return;
         }
@@ -45,6 +46,9 @@
         const card = e.target.closest('[data-proj]');
         if (card && card.dataset.proj !== UI.project) { pickProject(card.dataset.proj); return; }
         hooks.newRun(UI.project);
+      } else if (UI.mode === 'wardrobe') {
+        const opt = e.target.closest('[data-set]'), act = e.target.closest('[data-act]');
+        if (opt) { wardRow = +opt.dataset.row; setMe(WARD[wardRow].key, opt.dataset.set); } else if (act) wardAct(act.dataset.act);
       } else if (UI.mode === 'report' && performance.now() - UI.reportAt > 700) {
         if (e.target.closest('[data-act="projects"]')) UI.open('title'); else hooks.newRun(UI.project);
       }
@@ -230,7 +234,7 @@
     if (mode === 'report') UI.reportAt = performance.now();
     const ov = $('overlay'), full = $('full');
     ov.classList.add('hidden'); full.classList.add('hidden');
-    if (mode === 'title' || mode === 'report') { full.classList.remove('hidden'); if (mode === 'title') renderTitle(); else { full.innerHTML = reportHTML(); drawReportGraph(); } }
+    if (mode === 'title' || mode === 'report' || mode === 'wardrobe') { full.classList.remove('hidden'); if (mode === 'title') renderTitle(); else if (mode === 'wardrobe') renderWardrobe(); else { full.innerHTML = reportHTML(); drawReportGraph(); } }
     else {
       ov.classList.remove('hidden');
       if (mode === 'registry') { regSel = Math.min(regSel, Math.max(0, game.run.offers.length - 1)); renderRegistry(); }
@@ -469,24 +473,62 @@
 
   // ---- title + report
   function pickProject(id) { UI.project = id; DH.Audio.sfx('ui'); renderTitle(); }
-  function pickLook(id) { hooks.setLook(id); DH.Audio.sfx('ui'); renderTitle(); }
-  function pickTint(id) { hooks.setTint(id); DH.Audio.sfx('ui'); renderTitle(); }
-  function stepLook(d) {
-    const ids = Object.keys(AVATARS);
-    pickLook(ids[(ids.indexOf(Rn.look) + d + ids.length) % ids.length]);
+  // ---- how you look: the panel on the title screen, and the wardrobe
+  const WARD = [
+    { key: 'look', label: 'WHO', all: AVATARS },
+    { key: 'tint', label: 'COLOR', all: TINTS },
+    { key: 'hat', label: 'HEADGEAR', all: HATS },
+    { key: 'outline', label: 'OUTLINE', all: OUTLINES },
+  ];
+  let wardRow = 0;
+  function setMe(key, id) {
+    hooks.setMe(key, id);
+    DH.Audio.sfx('ui');
+    if (UI.mode === 'wardrobe') renderWardrobe(); else renderTitle();
   }
-  function renderTitle() {
-    $('full').innerHTML = titleHTML();
-    // each canvas is 12x13 and scaled up by CSS, so a picture costs one small draw when it changes
-    $('full').querySelectorAll('canvas[data-av]').forEach((cv) => cv.getContext('2d').drawImage(DH.Sprites.avatar(cv.dataset.av, 0, null, Rn.tint), 0, 0));
+  function stepMe(row, d) {
+    const ids = Object.keys(row.all);
+    setMe(row.key, ids[(ids.indexOf(Rn.me[row.key]) + d + ids.length) % ids.length]);
   }
-  const avatarCanvas = (id, cls) => `<canvas class="${cls}" data-av="${id}" width="12" height="13"></canvas>`;
+  const pickLook = (id) => setMe('look', id), pickTint = (id) => setMe('tint', id), stepLook = (d) => stepMe(WARD[0], d);
+  function wardAct(act) {
+    if (act === 'done') { UI.open('title'); return; }
+    // Math.random is fine here: looks never touch a run
+    for (const row of WARD) { const ids = Object.keys(row.all); if (act === 'random' && row.key !== 'outline') hooks.setMe(row.key, ids[Math.floor(Math.random() * ids.length)]); else if (act === 'reset') hooks.setMe(row.key, ids[0]); }
+    DH.Audio.sfx('ui');
+    renderWardrobe();
+  }
+  // A small canvas of `me`, cropped to the body plus room for a hat, and scaled up by CSS. Drawn once,
+  // when the screen is rendered.
+  const PIC = { w: 16, h: 20, x: 1, y: 1 };
+  const picture = (me, cls, frame, solid) => `<canvas class="${cls}" width="${PIC.w}" height="${PIC.h}" data-me='${JSON.stringify(me)}' data-frame="${frame || 0}" data-solid="${solid || ''}"></canvas>`;
+  const drawPictures = () => $('full').querySelectorAll('canvas[data-me]').forEach((cv) =>
+    cv.getContext('2d').drawImage(DH.Sprites.avatar(JSON.parse(cv.dataset.me), +cv.dataset.frame, cv.dataset.solid || null), -PIC.x, -PIC.y));
+  function renderTitle() { $('full').innerHTML = titleHTML(); drawPictures(); }
   function whoHTML() {
-    const a = AVATARS[Rn.look];
-    return `<div class="who">${avatarCanvas(Rn.look, 'big')}
-      <div class="id"><div class="lbl">WHO ARE YOU?</div><h3>${esc(a.name)}</h3><p>${esc(a.blurb)}</p><div class="lbl"><kbd>▲</kbd> <kbd>▼</kbd> or click to choose</div></div>
-      <div class="thumbs">${Object.keys(AVATARS).map((id) => `<div class="th${id === Rn.look ? ' sel' : ''}" data-look="${id}" title="${esc(AVATARS[id].name)}">${avatarCanvas(id, '')}</div>`).join('')}</div>
-      <div class="tints"><span class="lbl"><kbd>C</kbd></span>${Object.keys(TINTS).map((id) => `<span class="sw${id === Rn.tint ? ' sel' : ''}" data-tint="${id}" title="${esc(TINTS[id].name)}" style="background:${TINTS[id].c}"></span>`).join('')}<b>${esc(TINTS[Rn.tint].name)}</b></div></div>`;
+    const me = Rn.me, a = AVATARS[me.look];
+    return `<div class="who">${picture(me, 'big')}
+      <div class="id"><div class="lbl">WHO ARE YOU?</div><h3>${esc(a.name)}</h3><p>${esc(a.blurb)}</p><div class="lbl"><kbd>▲</kbd> <kbd>▼</kbd> or click to choose</div>
+        <span class="wb" data-act="wardrobe"><kbd>O</kbd> wardrobe: hats and more</span></div>
+      <div class="thumbs">${Object.keys(AVATARS).map((id) => `<div class="th${id === me.look ? ' sel' : ''}" data-look="${id}" title="${esc(AVATARS[id].name)}">${picture(Object.assign({}, me, { look: id }), '')}</div>`).join('')}</div>
+      <div class="tints"><span class="lbl"><kbd>C</kbd></span>${Object.keys(TINTS).map((id) => `<span class="sw${id === me.tint ? ' sel' : ''}" data-tint="${id}" title="${esc(TINTS[id].name)}" style="background:${TINTS[id].c}"></span>`).join('')}<b>${esc(TINTS[me.tint].name)}</b></div></div>`;
+  }
+  function renderWardrobe() {
+    const me = Rn.me;
+    const option = (row, i, id) => {
+      const on = me[row.key] === id;
+      const face = row.key === 'tint' ? `<span class="sw" style="background:${TINTS[id].c}"></span>` : picture(Object.assign({}, me, { [row.key]: id }), '');
+      return `<div class="opt${on ? ' on' : ''}" data-row="${i}" data-set="${id}" title="${esc(row.all[id].name)}">${face}</div>`;
+    };
+    $('full').innerHTML = `<div class="ward"><h2>WARDROBE</h2><div class="lede">This only changes how you look, never how the game plays. It is saved as you choose.</div>
+      <div class="cols"><div class="mirror">
+        <div>${picture(me, 'pic')}<span>standing</span></div><div>${picture(me, 'pic', 1)}<span>walking</span></div><div>${picture(me, 'pic', 0, '#ff4d5e')}<span>hurt</span></div>
+        <h3>${esc(AVATARS[me.look].name)}</h3><p>${esc(AVATARS[me.look].blurb)}</p></div>
+      <div class="rows">${WARD.map((row, i) => `<div class="wr${i === wardRow ? ' sel' : ''}"><div class="wl">${row.label} <b>${esc(row.all[me[row.key]].name)}</b></div>
+        <div class="opts">${Object.keys(row.all).map((id) => option(row, i, id)).join('')}</div></div>`).join('')}</div></div>
+      <div class="btns"><span class="btn" data-act="done">ENTER — DONE</span><span class="btn dim" data-act="random">R — surprise me</span><span class="btn dim" data-act="reset">X — start over</span>
+        <span class="lbl"><kbd>▲</kbd> <kbd>▼</kbd> row · <kbd>◀</kbd> <kbd>▶</kbd> change · or click</span></div></div>`;
+    drawPictures();
   }
   UI.cheats = {};
   const cheatLine = () => [UI.cheats.iddqd && '<b>IDDQD</b> nothing can hurt you', UI.cheats.idkfa && '<b>IDKFA</b> no clock, no freeze, no boss']
@@ -531,9 +573,9 @@
     Rn.drawGraph(c, game, 460, 210, { pkgLabels: true, t: 0 });
     // who did this: the top left corner is always clear, because only app and prod are over there
     c.imageSmoothingEnabled = false;
-    c.drawImage(DH.Sprites.avatar(Rn.look, 0, null, Rn.tint), 10, 8, 36, 39);
+    c.drawImage(DH.Sprites.avatar(Rn.me, 0), PIC.x, PIC.y, PIC.w, PIC.h, 8, 4, 40, 50);
     c.fillStyle = '#8fb8b2'; c.font = '10px ui-monospace, Menlo, monospace'; c.textAlign = 'left';
-    AVATARS[Rn.look].name.split(' ').forEach((w, i) => c.fillText(w, 10, 59 + i * 11));
+    AVATARS[Rn.me.look].name.split(' ').forEach((w, i) => c.fillText(w, 10, 64 + i * 11));
   }
 
   // ------------------------------------------------------------------ input
@@ -590,13 +632,24 @@
         else if (code === 'ArrowLeft' || code === 'KeyA') pickProject(ids[(i + ids.length - 1) % ids.length]);
         else if (code === 'ArrowDown' || code === 'KeyS') stepLook(1);
         else if (code === 'ArrowUp' || code === 'KeyW') stepLook(-1);
-        else if (code === 'KeyC') { const t = Object.keys(TINTS); pickTint(t[(t.indexOf(Rn.tint) + 1) % t.length]); }
+        else if (code === 'KeyC') stepMe(WARD[1], 1);
+        else if (code === 'KeyO') UI.open('wardrobe');
         else if (/^Digit[1-9]$/.test(code) && ids[+code.slice(5) - 1]) pickProject(ids[+code.slice(5) - 1]);
         else if (code === 'KeyM') window.open('manual.html', '_blank', 'noopener');
       } else if (performance.now() - UI.reportAt > 700) {
         if (code === 'Enter') hooks.newRun(UI.project);
         else if (code === 'Escape' || code === 'KeyC') UI.open('title');
       }
+      return true;
+    }
+    if (UI.mode === 'wardrobe') {
+      if (code === 'ArrowDown' || code === 'KeyS') { wardRow = (wardRow + 1) % WARD.length; renderWardrobe(); }
+      else if (code === 'ArrowUp' || code === 'KeyW') { wardRow = (wardRow + WARD.length - 1) % WARD.length; renderWardrobe(); }
+      else if (code === 'ArrowRight' || code === 'KeyD') stepMe(WARD[wardRow], 1);
+      else if (code === 'ArrowLeft' || code === 'KeyA') stepMe(WARD[wardRow], -1);
+      else if (code === 'KeyR') wardAct('random');
+      else if (code === 'KeyX') wardAct('reset');
+      else if (code === 'Enter' || code === 'KeyO' || code === 'Escape') wardAct('done');
       return true;
     }
     if (code === 'Escape') { UI.close(); return true; }

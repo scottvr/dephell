@@ -28,8 +28,9 @@ reference pages (packages, dependencies, enemies, bosses, tools, projects) are g
 | Feature flag / rollback (if owned) | `Q` / `R` |
 | Help / sound | `H` / `N` |
 | Choose your avatar and color (looks only) | `Up` / `Down` or `W` / `S`, and `C`, on the title screen, or click |
+| Wardrobe: hats, outline, random look | `O` on the title screen, or click |
 
-URL options: `?seed=HEX` replays a seed, `?project=greenfield|monolith|template|weekend` preselects a starting project, `?look=resolver|pid1|cursor|goblin|wizard|shepherd` and `?color=cyan|blue|pink|lime|violet|steel` preview an avatar and its color without saving them, `?bot=1` lets the autoplayer play while you watch.
+URL options: `?seed=HEX` replays a seed, `?project=greenfield|monolith|template|weekend` preselects a starting project, `?look=resolver|pid1|cursor|goblin|wizard|shepherd` and `?color=cyan|blue|pink|lime|violet|steel` preview an avatar and its color without saving them (as do `?hat=` and `?outline=on`), `?bot=1` lets the autoplayer play while you watch.
 
 ## Layout
 

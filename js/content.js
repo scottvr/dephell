@@ -355,5 +355,16 @@
     steel: { name: 'Server Rack', c: '#a5c3e1', C: '#6c86a0' },
   };
 
-  DH.content = { TUNE, AVATARS, TINTS, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
+  // Headgear (art: hat_<id> in sprites.js) and the optional outline. Looks only; the first is the default.
+  const HATS = {
+    none: { name: 'No hat' },
+    headset: { name: 'On-Call Headset' },
+    hardhat: { name: 'Hard Hat' },
+    party: { name: 'Launch Party Hat' },
+    propeller: { name: 'Propeller Cap' },
+    cone: { name: 'Traffic Cone' },
+  };
+  const OUTLINES = { off: { name: 'No outline' }, on: { name: 'Bright outline' } };
+
+  DH.content = { TUNE, AVATARS, TINTS, HATS, OUTLINES, BASE_STATS, DEPS, PACKAGES, FX_OPS, PROJECTS, ENEMIES, ECO, TOOLS, INCIDENT_TEXT, BOSSES };
 })();

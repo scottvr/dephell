@@ -1,6 +1,6 @@
 # Avatars and player classes (planned)
 
-Started 2026-11-29. Stages 0 and 1 are built, except that Mary has not tried the picker yet. Tick tasks off as they land, and move finished rules
+Started 2026-11-29. Stages 0 to 2 are built, except that Mary has not tried them yet. Tick tasks off as they land, and move finished rules
 into `docs/design.md`, which describes only what exists.
 
 The goal is for players to choose who they are. At first that is only how they look, which some
@@ -104,12 +104,13 @@ and Mary can change her avatar without being told how.
       measures each one against bullets, the real enemy art, puddles, the floor and the face, also
       under simulated color blindness. None may be easier to mistake for a bullet than cyan is. Recolor with the palette
       swap `SP.get` already supports, so art must use the body-color letters (`c`, `C`) consistently.
-- [ ] **2.2** Headgear as a separate layer, with a head position set for each body. Start with none,
-      a headset, a hard hat, a party hat, a propeller cap and a traffic cone.
-- [ ] **2.3** Wardrobe screen, opened from the picker: body, color, headgear, Randomize and Reset.
+- [x] **2.2** Headgear as a separate layer, with a head position set for each body. Start with none,
+      a headset, a hard hat, a party hat, a propeller cap and a traffic
+      cone (lime: an orange one could be mistaken for a bullet).
+- [x] **2.3** Wardrobe screen, opened from the picker: body, color, headgear, Randomize and Reset.
       Save each choice under its own key (`look`, `tint`, `hat`), so `look` never changes meaning.
-- [ ] **2.4** Optional bright outline, in case players lose sight of themselves in busy rooms.
-- [ ] **2.5** Extend the stage 1 tests and shots. Check every combination automatically for a missing
+- [x] **2.4** Optional bright outline, in case players lose sight of themselves in busy rooms.
+- [x] **2.5** Extend the stage 1 tests and shots. Check every combination automatically for a missing
       head position or cut-off art, and review a sample by eye.
 
 **Done when** every combination is readable and nothing is cut off, including in the hurt flash.

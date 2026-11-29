@@ -5,7 +5,7 @@
 const path = require('path');
 globalThis.window = globalThis;
 for (const f of ['rng', 'content', 'graph', 'sprites', 'manual-copy']) require(path.join(__dirname, '..', 'js', f + '.js'));
-const { AVATARS, TINTS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
+const { AVATARS, TINTS, HATS, BASE_STATS, DEPS, PACKAGES, PROJECTS, ENEMIES, ECO, FX_OPS, INCIDENT_TEXT } = globalThis.DH.content;
 const SP = globalThis.DH.Sprites; // only its palette data: nothing here draws
 
 // Text has to fit its UI slot: registry card, sidebar line, room subtitle.
@@ -144,6 +144,10 @@ for (const [id, a] of Object.entries(AVATARS)) {
   const light = (h) => { const [r, g, b] = lin(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05; };
   const worst = (h) => Math.min(...SIGHT.flatMap((s) => BULLETS.map((b) => dist(h, b, s))));
   const ids = Object.keys(TINTS), base = worst(TINTS[ids[0]].c);
+  for (const id of Object.keys(HATS)) {
+    tooLong('hat ' + id, 'name', HATS[id].name, 20);
+    for (const h of SP.hatColors(id)) if (light(h) / light(BG) > 2 && worst(h) < 12) err('hat ' + id, `${h} could be mistaken for a bullet: ${worst(h).toFixed(1)}, needs 12`);
+  }
   ids.forEach((id, i) => {
     const t = TINTS[id], who = 'color ' + id;
     tooLong(who, 'name', t.name, 16);

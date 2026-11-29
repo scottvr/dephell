@@ -3,7 +3,7 @@
 (function () {
   const DH = (window.DH = window.DH || {});
   const SP = DH.Sprites, S = DH.Sim, G = DH.Graph;
-  const R = { look: 'resolver', tint: 'cyan' }; // which avatar to draw, and its color; looks never reach the sim
+  const R = { me: { look: 'resolver', tint: 'cyan', hat: 'none', outline: 'off' } }; // how the player looks; never reaches the sim
   const W = S.W, H = S.H, TS = S.TS, COLS = S.COLS, ROWS = S.ROWS;
   const TAU = Math.PI * 2;
 
@@ -309,9 +309,9 @@
       if (!ready && p.still > 0.1) { ctx.fillStyle = COL.amber; ctx.fillRect(Math.round(p.x - 14), Math.round(p.y + 10), Math.round((p.still / 0.8) * 7), 1); }
     }
     if (p.inv > 0 && p.dashT <= 0 && Math.floor(t * 20) % 2) return;
-    const idle = (DH.content.AVATARS[R.look] || {}).idleFps;
+    const idle = (DH.content.AVATARS[R.me.look] || {}).idleFps;
     const frame = Math.abs(p.vx) + Math.abs(p.vy) > 20 ? Math.floor(p.walk * 9) % 2 : idle ? Math.floor(t * idle) % 2 : 0;
-    const img = SP.avatar(R.look, frame, p.hurtT > 0 ? '#ff4d5e' : null, R.tint);
+    const img = SP.avatar(R.me, frame, p.hurtT > 0 ? '#ff4d5e' : null);
     blit(ctx, img, p.x, p.y, 1, Math.cos(p.aim) < 0);
     // the patch gun
     const gx = p.x + Math.cos(p.aim) * 6, gy = p.y + 1 + Math.sin(p.aim) * 6;

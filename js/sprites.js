@@ -9,7 +9,7 @@
     c: '#3ef0e0', C: '#1fa89e', w: '#eaffff', k: '#062226', r: '#ff4d5e', R: '#a01828', p: '#b06bff', P: '#6a35b8',
     m: '#ff5ad0', M: '#a02a80', y: '#ffe14a', Y: '#b89a1e', g: '#8a8f98', G: '#4a4f58', a: '#ffc24a', o: '#ff9a3d',
     O: '#b85a12', n: '#5bff8a', N: '#22a04a', t: '#3ef0e0', T: '#167a72', b: '#4ab8ff', B: '#1e5fa8', d: '#0e1c20',
-    s: '#31454a', S: '#1c2b2f', l: '#5bff8a', e: '#ff4d5e', h: '#c8d2d6', W: '#ffffff', x: '#000000',
+    s: '#31454a', S: '#1c2b2f', l: '#5bff8a', e: '#ff4d5e', h: '#c8d2d6', L: '#d2ff00', q: '#ffc3ff', v: '#b496f0', W: '#ffffff', x: '#000000',
   };
 
   const ART = {
@@ -192,6 +192,43 @@
       'CCcccccccCh.',
       'CCCCCCCCCCh.',
       '.cc....cc.h.',
+    ],
+    hat_headset: [
+      '..hhhhhh..',
+      '.hh....hh.',
+      'bb......bb',
+      'bb......bb',
+      'bb......bb',
+    ],
+    hat_hardhat: [
+      '...hwwh...',
+      '..hwwwwh..',
+      '.hwwwwwwh.',
+      'hhhhhhhhhh',
+    ],
+    hat_party: [
+      '..WW..',
+      '..qq..',
+      '..bb..',
+      '.qqqq.',
+      '.bbbb.',
+      'qqqqqq',
+    ],
+    hat_propeller: [
+      'hhh..hhh',
+      '...ww...',
+      '..bbvv..',
+      '.bbbvvv.',
+      'BBBBBBBB',
+    ],
+    hat_cone: [
+      '...LL...',
+      '...LL...',
+      '..WWWW..',
+      '..LLLL..',
+      '.WWWWWW.',
+      '.LLLLLL.',
+      'LLLLLLLL',
     ],
     bug0: [
       '.r........r.',
@@ -419,18 +456,58 @@
     return cache[key];
   };
   SP.has = (name) => !!ART[name];
-  // The player's look: one frame (0 or 1) of an avatar in a body color; unknown ids get the default.
-  // Each combination is built once, so drawing the player stays a lookup and one drawImage.
+  // Where each body's head is: [center column, top row]. RISE is how many rows of a hat sit above that.
+  const HEAD = { resolver: [6, 0], pid1: [6, 1], cursor: [6, 0], goblin: [6, 1], wizard: [6, 0], shepherd: [5, 1] };
+  const RISE = { headset: 1, hardhat: 2, party: 5, propeller: 3, cone: 6 };
+  // Every look is drawn on one canvas size, with the 12x13 body in the middle, so a hat or an outline
+  // never moves the body.
+  const FRAME = (SP.FRAME = { w: 18, h: 27, x: 3, y: 7 });
+  const hatAt = (body, hat) => [HEAD[body][0] - ART['hat_' + hat][0].length / 2, HEAD[body][1] - RISE[hat]]; // in body pixels
   const looks = {};
-  SP.avatar = function (id, frame, solid, tint) {
-    const key = id + '|' + frame + '|' + (solid || tint);
-    if (!looks[key]) {
-      const { AVATARS, TINTS } = DH.content, own = Object.prototype.hasOwnProperty;
-      const t = !solid && own.call(TINTS, tint) ? TINTS[tint] : null;
-      looks[key] = SP.get('av_' + (own.call(AVATARS, id) ? id : Object.keys(AVATARS)[0]) + frame, t && { c: t.c, C: t.C }, solid);
+  // The player's look: one frame (0 or 1) of `me` ({look, tint, hat, outline}, or just a body id).
+  // Unknown ids get the default. Each look is built once, so drawing the player stays one drawImage.
+  SP.avatar = function (me, frame, solid) {
+    if (!me || typeof me !== 'object') me = { look: me };
+    const key = me.look + '|' + frame + '|' + (solid || me.tint) + '|' + me.hat + '|' + me.outline;
+    if (looks[key]) return looks[key];
+    const { AVATARS, TINTS } = DH.content, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    const body = own(AVATARS, me.look) ? me.look : Object.keys(AVATARS)[0];
+    const t = !solid && own(TINTS, me.tint) ? { c: TINTS[me.tint].c, C: TINTS[me.tint].C } : null;
+    const build = (color) => {
+      const cv = document.createElement('canvas');
+      cv.width = FRAME.w; cv.height = FRAME.h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(SP.get('av_' + body + frame, t, color), FRAME.x, FRAME.y);
+      if (own(RISE, me.hat)) { const [x, y] = hatAt(body, me.hat); ctx.drawImage(SP.get('hat_' + me.hat, null, color), FRAME.x + x, FRAME.y + y); }
+      return cv;
+    };
+    let img = build(solid);
+    if (me.outline === 'on') {
+      const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), edge = build('#ffffff');
+      cv.width = FRAME.w; cv.height = FRAME.h;
+      for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.drawImage(edge, x, y);
+      ctx.drawImage(img, 0, 0);
+      img = cv;
     }
-    return looks[key];
+    return (looks[key] = img);
   };
+  // Problems with one hat on one body, for the self-test: no head position, cut off, or covering something.
+  SP.hatErrors = function (body, hat) {
+    const name = hat + ' on ' + body, rows = ART['hat_' + hat];
+    if (!HEAD[body] || !rows || !(hat in RISE)) return [name + ': no art or head position'];
+    const [x0, y0] = hatAt(body, hat), bad = new Set();
+    if (x0 % 1) bad.add(name + ': the hat must be an even number of pixels wide');
+    rows.forEach((r, j) => [...r].forEach((ch, i) => {
+      if (ch === '.') return;
+      const x = x0 + i, y = y0 + j, cx = FRAME.x + x, cy = FRAME.y + y;
+      if (!PAL[ch]) bad.add(name + ': color not in the palette');
+      if (cx < 1 || cy < 1 || cx > FRAME.w - 2 || cy > FRAME.h - 2) bad.add(name + ': cut off (leave a pixel for the outline)');
+      if (x >= 6 && x <= 8 && y >= 7 && y <= 9) bad.add(name + ': covers the badge spot');
+      for (const f of [0, 1]) if (((ART['av_' + body + f][y] || '')[x]) === 'k') bad.add(name + ': covers the eyes or screen');
+    }));
+    return [...bad];
+  };
+  SP.hatColors = (hat) => [...new Set((ART['hat_' + hat] || []).join('').replace(/\./g, ''))].map((ch) => PAL[ch]);
   // The color a sprite uses most, so content-lint can compare player colors with real enemy art.
   SP.mainColor = function (name) {
     const n = {};

@@ -4,7 +4,8 @@
 //               (either, both or neither; a run with one on is not recorded)
 //   ?look=ID    try an avatar (resolver|pid1|cursor|goblin|wizard|shepherd)
 //   ?color=ID   try its color (cyan|blue|pink|lime|violet|steel)
-//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup|colors)
+//   ?hat=ID     try a hat (none|headset|hardhat|party|propeller|cone)     ?outline=on
+//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup|colors|outfits|wardrobe)
 (function () {
   const DH = window.DH;
   const S = DH.Sim, UI = DH.UI, Audio = DH.Audio, Render = DH.Render, Bot = DH.Bot;
@@ -41,7 +42,9 @@
   };
   // the first of these ids that exists, else the default (a saved one may have been removed since)
   const firstOf = (table, ...ids) => ids.find((id) => Object.prototype.hasOwnProperty.call(table, id)) || Object.keys(table)[0];
-  const startLook = (...ids) => firstOf(DH.content.AVATARS, ...ids), startTint = (...ids) => firstOf(DH.content.TINTS, ...ids);
+  // how the player looks: each part comes from the URL (a preview), else what was saved, else the default
+  const LOOKS = { look: DH.content.AVATARS, tint: DH.content.TINTS, hat: DH.content.HATS, outline: DH.content.OUTLINES };
+  const startMe = (p, m) => Object.keys(LOOKS).reduce((me, k) => Object.assign(me, { [k]: firstOf(LOOKS[k], p.get(k === 'tint' ? 'color' : k), m[k]) }), {});
   function recordEnd(won) {
     if (botMode || game.run.god || game.run.explore) return; // the autoplayer's runs and cheat runs are not the player's
     const m = meta();
@@ -158,7 +161,7 @@
   function musicState() {
     const run = game.run, room = game.room;
     let m = 'explore';
-    if (UI.mode === 'title' || UI.mode === 'report' || run.phase === 'lost') m = 'quiet';
+    if (UI.mode === 'title' || UI.mode === 'report' || UI.mode === 'wardrobe' || run.phase === 'lost') m = 'quiet';
     else if (run.phase === 'boss') m = 'boss';
     else if (room.combat && !room.cleared) m = room.incident ? 'incident' : 'combat';
     else if (run.cur === 'app') m = 'hub';
@@ -256,6 +259,8 @@
       case 'help': UI.open('help'); break;
       case 'avatars': avatarSheet(); break;
       case 'colors': colorSheet(); break;
+      case 'outfits': outfitSheet(); break;
+      case 'wardrobe': UI.open('wardrobe'); break;
       case 'lineup':
       case 'zoo': {
         // one of everything, for checking sprites
@@ -293,10 +298,16 @@
     afterDraw = () => ids.forEach((id, i) => {
       [[0, null], [1, null], [0, '#ff4d5e']].forEach(([f, solid], k) => {
         const x = 24 + i * 46 + k * 14, y = 112;
-        ctx.drawImage(DH.Sprites.avatar(id, f, solid, Render.tint), x, y);
+        ctx.drawImage(DH.Sprites.avatar(Object.assign({}, Render.me, { look: id }), f, solid), x - DH.Sprites.FRAME.x, y - DH.Sprites.FRAME.y);
         if (k === 1) sampleBadge(ctx, i, x, y, 1);
       });
     });
+  }
+
+  // The whole look at zoom z, with the top left corner of the 12x13 body at (x, y).
+  function drawBody(c, me, f, solid, x, y, z) {
+    const F = DH.Sprites.FRAME;
+    c.drawImage(DH.Sprites.avatar(me, f, solid), x - F.x * z, y - F.y * z, F.w * z, F.h * z);
   }
 
   // Zoomed-in art review. The badge row uses samples only.
@@ -321,12 +332,33 @@
       lines.forEach((s, k) => c.fillText(s, x, 102 + k * 27));
       [[0, null], [1, null], [0, '#ff4d5e'], [0, null]].forEach(([f, solid], row) => {
         const left = x - 6 * z, y = 190 + row * 308;
-        c.drawImage(DH.Sprites.avatar(id, f, solid, Render.tint), left, y, 12 * z, 13 * z);
+        drawBody(c, Object.assign({}, Render.me, { look: id }), f, solid, left, y, z);
         if (row === 3) sampleBadge(c, i, left, y, z);
       });
     });
     c.textAlign = 'left'; c.fillStyle = '#ffc24a'; c.font = '22px ui-monospace, Menlo, monospace';
     ['STANDING', 'WALKING', 'HURT', 'BADGE'].forEach((s, row) => c.fillText(s, 24, 310 + row * 308));
+  }
+
+  // Every body in every hat (the last column is outlined, in another color, and hurt).
+  function outfitSheet() {
+    const { AVATARS, HATS, TINTS } = DH.content, z = 11, full = document.getElementById('full');
+    full.classList.remove('hidden');
+    UI.mode = 'title';
+    full.innerHTML = '<canvas width="2560" height="1440" style="position:absolute;left:0;top:0"></canvas>';
+    const c = full.firstChild.getContext('2d'), hats = Object.keys(HATS), tints = Object.keys(TINTS);
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = '#05090b'; c.fillRect(0, 0, 2560, 1440);
+    c.fillStyle = '#eaffff'; c.font = '24px ui-monospace, Menlo, monospace'; c.textAlign = 'center';
+    hats.forEach((hat, i) => c.fillText(HATS[hat].name, 200 + i * 300, 36));
+    c.fillText('outlined, hurt', 2180, 36);
+    Object.keys(AVATARS).forEach((look, row) => {
+      const y = 126 + row * 232;
+      hats.forEach((hat, i) => drawBody(c, { look, hat }, 0, null, 200 + i * 300 - 6 * z, y, z));
+      const me = { look, hat: hats[(row % (hats.length - 1)) + 1], tint: tints[row], outline: 'on' };
+      drawBody(c, me, 0, null, 2060 - 6 * z, y, z);
+      drawBody(c, me, 0, '#ff4d5e', 2330 - 6 * z, y, z);
+    });
   }
 
   // Every body in every color, each row beside the enemies and the two enemy-bullet colors.
@@ -342,7 +374,7 @@
       const y = 40 + row * 232;
       c.fillStyle = '#eaffff'; c.font = '26px ui-monospace, Menlo, monospace';
       c.fillText(TINTS[tint].name, 40, y + 92);
-      Object.keys(AVATARS).forEach((id, i) => c.drawImage(SP.avatar(id, 0, null, tint), 300 + i * 190, y, 12 * z, 13 * z));
+      Object.keys(AVATARS).forEach((id, i) => drawBody(c, { look: id, tint }, 0, null, 300 + i * 190, y, z));
       ['bug0', 'nullptr0', 'race0', 'deprecated0', 'breaking0', 'forkbomb0', 'cycle0', 'imposter0'].forEach((e, i) => {
         const img = SP.get(e);
         c.drawImage(img, 1480 + i * 118, y + 40, img.width * 7, img.height * 7);
@@ -558,44 +590,73 @@
         const px = (id, f) => DH.Sprites.avatar(id, f).toDataURL();
         check('every avatar looks different, and both frames differ', new Set(ids.map((id) => px(id, 0))).size === ids.length && ids.every((id) => px(id, 0) !== px(id, 1)));
         check('an unknown look falls back to the first avatar', ['nope', 'toString', undefined].every((id) => px(id, 0) === px(ids[0], 0)));
-        const SPcopy = (id, tint) => { const cv = document.createElement('canvas'); cv.width = 12; cv.height = 13; cv.getContext('2d').drawImage(DH.Sprites.avatar(id, 0, null, tint || Render.tint), 0, 0); return cv.toDataURL(); };
+        const picOf = (me) => { const cv = document.createElement('canvas'); cv.width = 16; cv.height = 20; cv.getContext('2d').drawImage(DH.Sprites.avatar(me, 0), -1, -1); return cv.toDataURL(); };
+        const SPcopy = (id) => picOf(Object.assign({}, Render.me, { look: id }));
         const hooksLook = (id) => document.querySelector(`.who [data-look="${id}"]`).click();
-        const look0 = Render.look, play = (id) => { Render.look = id; const g = S.newGame(0x2F); Render.draw(g, 1); for (let i = 0; i < 60; i++) S.step(g, STEP, { mx: 1, my: 0 }); return JSON.stringify([g.player.x, g.player.y, g.player.r, g.stats]); };
+        const look0 = Render.me.look, play = (id) => { Render.me.look = id; const g = S.newGame(0x2F); Render.draw(g, 1); for (let i = 0; i < 60; i++) S.step(g, STEP, { mx: 1, my: 0 }); return JSON.stringify([g.player.x, g.player.y, g.player.r, g.stats]); };
         check('the look changes nothing in the sim', new Set(ids.map(play)).size === 1);
-        Render.look = look0;
+        Render.me.look = look0;
+        const me0 = Object.assign({}, Render.me), load = (q, m) => startMe(new URLSearchParams(q), m);
+        const bodyOf = (img) => { const cv = document.createElement('canvas'), F = DH.Sprites.FRAME; cv.width = 12; cv.height = 13; cv.getContext('2d').drawImage(img, -F.x, -F.y); return cv.toDataURL(); };
         // the picker on the title screen
-        const others = () => { const m = Object.assign({}, store.get()); delete m.look; delete m.tint; return JSON.stringify(m); };
+        const others = () => { const m = Object.assign({}, store.get()); Object.keys(LOOKS).forEach((k) => delete m[k]); return JSON.stringify(m); };
         const run0 = game, others0 = others(), click = (sel) => document.querySelector(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }));
         UI.open('title');
         click('.who [data-look="goblin"]');
-        check('clicking a thumbnail picks it, shows its name and saves it', Render.look === 'goblin' && meta().look === 'goblin' && /Security Goblin/.test(document.querySelector('.who h3').textContent) && document.querySelector('.th.sel').dataset.look === 'goblin');
+        check('clicking a thumbnail picks it, shows its name and saves it', Render.me.look === 'goblin' && meta().look === 'goblin' && /Security Goblin/.test(document.querySelector('.who h3').textContent) && document.querySelector('.th.sel').dataset.look === 'goblin');
         click('.who .big');
-        check('clicking the big picture picks the next one', Render.look === ids[ids.indexOf('goblin') + 1]);
+        check('clicking the big picture picks the next one', Render.me.look === ids[ids.indexOf('goblin') + 1]);
         click('.who p');
         check('no click in the picker starts a run', UI.mode === 'title' && game === run0);
         click('.who [data-look="' + ids[0] + '"]');
-        const seen = ['ArrowUp', 'ArrowDown', 'KeyS', 'KeyW'].map((k) => { UI.key(k, {}); return Render.look; });
+        const seen = ['ArrowUp', 'ArrowDown', 'KeyS', 'KeyW'].map((k) => { UI.key(k, {}); return Render.me.look; });
         check('up/down and W/S step through them and wrap', seen.join() === [ids[ids.length - 1], ids[0], ids[1], ids[0]].join(), seen.join());
-        check('the big picture is the chosen avatar', document.querySelector('.who .big').toDataURL() === SPcopy(Render.look));
+        check('the big picture is the chosen avatar', document.querySelector('.who .big').toDataURL() === SPcopy(Render.me.look));
         UI.key('ArrowRight', {});
-        check('choosing a project keeps the avatar, and redraws its picture', document.querySelector('.who .big').toDataURL() === SPcopy(Render.look));
+        check('choosing a project keeps the avatar, and redraws its picture', document.querySelector('.who .big').toDataURL() === SPcopy(Render.me.look));
         UI.key('ArrowLeft', {});
         check('picking changes no record or other setting', others() === others0);
-        check('on loading: ?look, then the saved one, then the default', startLook('wizard', 'goblin') === 'wizard' && startLook(null, 'goblin') === 'goblin' && startLook('nope', 'removed') === ids[0] && startLook(null, undefined) === ids[0]);
+        check('on loading: ?look, then the saved one, then the default', load('?look=wizard&hat=cone', { look: 'goblin', hat: 'party' }).look === 'wizard' && load('?hat=cone', { look: 'goblin', hat: 'party' }).hat === 'cone' && load('', { look: 'goblin' }).look === 'goblin' && load('?look=nope', { look: 'removed' }).look === ids[0] && JSON.stringify(load('', {})) === JSON.stringify(load('?hat=x&outline=1', { hat: 'toString', outline: true })));
         // colors
-        const tints = Object.keys(DH.content.TINTS), tint0 = Render.tint, art = (id, t, solid) => DH.Sprites.avatar(id, 0, solid, t).toDataURL();
+        const tints = Object.keys(DH.content.TINTS), art = (id, t, solid) => DH.Sprites.avatar({ look: id, tint: t }, 0, solid).toDataURL();
         click('.who [data-tint="pink"]');
-        check('clicking a color picks it, names it and saves it', Render.tint === 'pink' && meta().tint === 'pink' && /Pink Slip/.test(document.querySelector('.tints b').textContent) && UI.mode === 'title' && game === run0);
-        check('the preview and every thumbnail use the color', [...document.querySelectorAll('.who canvas')].every((cv) => cv.toDataURL() === SPcopy(cv.dataset.av, 'pink')));
+        check('clicking a color picks it, names it and saves it', Render.me.tint === 'pink' && meta().tint === 'pink' && /Pink Slip/.test(document.querySelector('.tints b').textContent) && UI.mode === 'title' && game === run0);
+        check('the preview and every thumbnail use the color', [...document.querySelectorAll('.who canvas')].every((cv) => cv.toDataURL() === picOf(Object.assign({}, Render.me, { look: JSON.parse(cv.dataset.me).look }))));
         UI.key('KeyC', {});
-        check('C steps to the next color', Render.tint === tints[tints.indexOf('pink') + 1]);
-        check('every body changes in every color, and the default is the original art', ids.every((id) => new Set(tints.map((t) => art(id, t))).size === tints.length && art(id, tints[0]) === DH.Sprites.get('av_' + id + '0').toDataURL()));
+        check('C steps to the next color', Render.me.tint === tints[tints.indexOf('pink') + 1]);
+        check('every body changes in every color, and the default is the original art', ids.every((id) => new Set(tints.map((t) => art(id, t))).size === tints.length && bodyOf(DH.Sprites.avatar(id, 0)) === DH.Sprites.get('av_' + id + '0').toDataURL()));
         check('the hurt flash is the same in every color', ids.every((id) => new Set(tints.map((t) => art(id, t, '#ff4d5e'))).size === 1));
-        check('an unknown color falls back to the default', startTint('nope', 'toString') === tints[0] && startTint(null, 'steel') === 'steel' && art(ids[0], 'nope') === art(ids[0], tints[0]));
+        check('an unknown color falls back to the default', load('?color=nope', { tint: 'toString' }).tint === tints[0] && load('', { tint: 'steel' }).tint === 'steel' && art(ids[0], 'nope') === art(ids[0], tints[0]));
+        // hats, the outline and the wardrobe
+        const hats = Object.keys(DH.content.HATS), worn = hats.slice(1), hatBad = ids.flatMap((b) => worn.flatMap((h) => DH.Sprites.hatErrors(b, h)));
+        check('every hat fits every body: not cut off, and clear of the eyes and the badge spot', worn.length >= 5 && !hatBad.length, hatBad.slice(0, 4).join('; '));
+        const whole = (me, f, solid) => DH.Sprites.avatar(me, f || 0, solid).toDataURL();
+        check('every hat shows on every body, standing, walking and hurt', ids.every((look) => [[0, null], [1, null], [0, '#ff4d5e']].every(([f, solid]) => new Set(hats.map((hat) => whole({ look, hat }, f, solid))).size === hats.length)));
+        check('a hat or outline never moves or resizes the picture', ids.every((look) => worn.every((hat) => { const cv = DH.Sprites.avatar({ look, hat, outline: 'on' }, 0); return cv.width === DH.Sprites.FRAME.w && cv.height === DH.Sprites.FRAME.h; })) && DH.Sprites.FRAME.w === 12 + 2 * DH.Sprites.FRAME.x && DH.Sprites.FRAME.h === 13 + 2 * DH.Sprites.FRAME.y);
+        check('the outline shows on every body, hurt or not', ids.every((look) => [null, '#ff4d5e'].every((solid) => whole({ look, outline: 'on' }, 0, solid) !== whole({ look }, 0, solid))));
+        UI.open('title');
+        click('.who [data-act="wardrobe"]');
+        check('the title opens the wardrobe, without starting a run', UI.mode === 'wardrobe' && game === run0);
+        click('.ward [data-set="cone"]');
+        check('clicking a hat wears it, names it and saves it', Render.me.hat === 'cone' && meta().hat === 'cone' && /Traffic Cone/.test(document.querySelector('.wr.sel .wl b').textContent));
+        UI.key('ArrowDown', {}); UI.key('ArrowRight', {});
+        check('arrows choose a row and change it', Render.me.outline === 'on' && meta().outline === 'on');
+        check('every picture shows its own look', [...document.querySelectorAll('.ward canvas')].length > 15 && [...document.querySelectorAll('.ward .opt canvas')].every((cv) => cv.toDataURL() === picOf(JSON.parse(cv.dataset.me))));
+        UI.key('KeyX', {});
+        check('X puts everything back to the default', Object.keys(LOOKS).every((k) => Render.me[k] === Object.keys(LOOKS[k])[0] && meta()[k] === Render.me[k]));
+        const mixes = new Set(); for (let i = 0; i < 40; i++) { UI.key('KeyR', {}); mixes.add(JSON.stringify(Render.me)); }
+        check('R picks valid looks at random, and leaves the outline alone', mixes.size > 5 && [...mixes].every((s) => { const me = JSON.parse(s); return Object.keys(LOOKS).every((k) => k in me && me[k] in LOOKS[k]) && me.outline === 'off'; }));
+        click('.ward h2');
+        check('clicking elsewhere in the wardrobe does nothing', UI.mode === 'wardrobe' && game === run0);
+        UI.key('Enter', {});
+        check('Enter goes back to the title, not into a run', UI.mode === 'title' && game === run0);
+        UI.key('KeyO', {}); click('.ward [data-act="done"]');
+        check('O opens it and Done closes it', UI.mode === 'title' && game === run0);
+        check('looks change no record or other setting', others() === others0);
         hooksLook('shepherd');
         UI.key('Enter', {});
-        check('Enter starts a run with the chosen avatar', game !== run0 && game.run.phase === 'run' && !UI.mode && Render.look === 'shepherd');
-        Render.look = look0; Render.tint = tint0;
+        check('Enter starts a run with the chosen avatar', game !== run0 && game.run.phase === 'run' && !UI.mode && Render.me.look === 'shepherd');
+        Render.me = me0;
       }
       check('the self-test left the real saved data alone', readSaved() === real0 && JSON.stringify(store.get()) !== real0);
     } catch (e) { out.push('FAIL exception: ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e)); }
@@ -608,12 +669,10 @@
   // ------------------------------------------------------------------ boot
   Render.init(canvas);
   UI.init({ newRun: (project) => newRun(null, project), meta, setSwap: (v) => { const m = meta(); m.swap = v; store.set(m); },
-    setLook: (id) => { Render.look = id; const m = meta(); m.look = id; store.set(m); },
-    setTint: (id) => { Render.tint = id; const m = meta(); m.tint = id; store.set(m); } });
+    setMe: (key, id) => { Render.me[key] = id; const m = meta(); m[key] = id; store.set(m); } });
   UI.swap = !!meta().swap;
   UI.project = DH.content.PROJECTS[params.get('project')] ? params.get('project') : DH.content.PROJECTS[meta().last] ? meta().last : 'greenfield';
-  Render.look = startLook(params.get('look'), meta().look); // ?look and ?color preview without saving
-  Render.tint = startTint(params.get('color'), meta().tint);
+  Render.me = startMe(params, meta());
   UI.cheats = cheats;
   UI.bot = botMode;
   fit();
