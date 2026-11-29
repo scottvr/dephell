@@ -117,6 +117,7 @@ Object.entries(CLASSES).forEach(([id, c], i) => {
   if (i) tooLong(who, 'cost', c.cost, 130);
   if (i === 0) { if (c.cost || c.badge) err(who, 'the default class has no cost and no badge'); return; }
   if (!c.power || !c.cost) err(who, 'a class needs both a power and a cost');
+  if (c.preview) tooLong(who, 'short', c.short, 110);
   if (!/^[#.]{9}$/.test(c.badge || '') || !c.badge.includes('#')) err(who, 'needs a 3x3 badge');
   if (Object.values(CLASSES).some((o) => o !== c && o.badge === c.badge)) err(who, 'its badge has the same shape as another class');
   if (c.agent && (!DEPS[c.agent] || DEPS[c.agent].cls !== id)) err(who, `its agent '${c.agent}' must be a dependency with cls: '${id}'`);

@@ -684,6 +684,11 @@
         check('a restock updates it: unvetted, orbital offline, all logged', agent.state === 'unvetted' && game.stats.orbitals === 0 && /updated itself.*orbital offline|orbital offline.*updated itself/.test(log()));
         if (game.run.cur !== 'app') S.travel(game, 'app');
         check('its door lets you vet it in one room', S.canTravel(game, 'endpoint-agent'));
+        { // vetting it in the very room that triggers a restock must not be wasted
+          agent.state = 'unvetted'; game.run.restockIn = 1; game.run.ticksLeft = 9; S.travel(game, 'endpoint-agent');
+          stepWith(() => { game.run.stability = 100; return Bot.input(game); }, 60 * 90, () => game.room.cleared);
+          check('vetting the agent on a restock keeps it vetted, with the orbital online', game.room.cleared && game.run.restockIn > 1 && agent.state === 'vetted' && game.stats.orbitals === 1);
+        }
         game.run.phase = 'lost'; game.run.death = { source: 'a test', node: 'app', tick: 1, left: 3, degraded: {}, suppressed: {}, obs: 1, inBoss: false, unvetted: 0 };
         recordEnd(false); UI.open('report');
         check('a preview run is not recorded, and the report names the class', JSON.stringify(store.get()) === before && /Security preview · not recorded/.test(document.querySelector('.report .seed').textContent) && /Class\s*Security/.test(document.querySelector('.report .stats').textContent));

@@ -147,6 +147,8 @@
     const run = game.run, n = run.graph.nodes[CLASSES[run.cls].agent];
     // like the pager, it never strikes when there is no time left to deal with it
     if (!n || n.state !== 'vetted' || run.ticksLeft < 2) return;
+    // the room that was just cleared: you vetted the newest version, so this restock has nothing newer
+    if (run.cur === n.id) return;
     n.state = 'unvetted';
     log(game, 'extra', `${n.name} updated itself: unvetted again`, { node: n.id });
     banner(game, 'AGENT UPDATED', `${n.name} updated itself. Your orbital is offline until you vet it.`, 'warn');

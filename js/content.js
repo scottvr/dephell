@@ -342,6 +342,7 @@
     generalist: { name: 'Generalist', power: 'No special rule. The game as designed.', cost: '', badge: '' },
     security: {
       name: 'Security', badge: '####.#.#.', preview: true,
+      short: 'an orbital while your endpoint agent is vetted, but every restock un-vets it (details: H, in game)', // title screen
       power: 'While your endpoint agent is vetted, an orbital circles you. It hits enemies and blocks bullets.',
       cost: 'Each registry restock, the agent updates itself and must be vetted again. If it goes down, every package does.',
       agent: 'endpoint-agent', // its dependency; only this class has it

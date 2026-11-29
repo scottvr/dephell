@@ -11,7 +11,8 @@ an earlier prototype and is not current.
 - Zero-build. `index.html` must work when opened from disk: plain script tags, a shared
   `window.DH` namespace, no modules, no dependencies.
 - `js/sim.js`, `js/graph.js`, `js/content.js`, `js/reports.js` and `js/bot.js` must stay free of
-  DOM access so the node tools can load them.
+  DOM access so the node tools can load them. `content-lint` also loads `js/sprites.js` for its
+  colors, so that file may use the DOM only inside functions, never as it loads.
 - The target machine is an old Intel laptop. The arena is a 320x192 canvas scaled by CSS; keep
   per-frame work to `fillRect`/`drawImage`, and keep CSS effects static (no filters, no
   per-frame DOM writes — `UI.sync` only touches the DOM when something changed).

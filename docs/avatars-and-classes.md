@@ -149,15 +149,16 @@ on their own.
 **The rule now:** while your `endpoint-agent` is vetted, one orbital circles you. It starts vetted,
 with its own door in `app`. Each registry restock updates it, so it is unvetted and the orbital goes
 dark until you clear its room again. It sits under runtime, so if it goes down every package does. A
-container stops that. Like the pager, it never updates with fewer than two rooms left.
+container stops that. Like the pager, it never updates with fewer than two rooms left, and a restock does not
+update it if you vetted it in the room that triggered that restock.
 
 Win rate against Generalist on the same seeds, in points (the limit is 10 either way). The second
 row uses seeds never used for tuning:
 
 | | Greenfield | Monolith | Template | Weekend |
 | --- | --- | --- | --- | --- |
-| Tuning seeds (100 runs) | -3 | -10 | +4 | **+20** |
-| Other seeds (120 runs) | -2 | -4 | +5 | **+18** |
+| Tuning seeds (100 runs) | -3 | -10 | +6 | **+21** |
+| Other seeds (120 runs) | -2 | -4 | +5 | **+15** |
 
 Differences under about 10 points can be noise at this size. Weekend's shows up in both sets.
 
@@ -172,7 +173,9 @@ Differences under about 10 points can be noise at this size. Weekend's shows up 
    Weekend runs never had one. Check when a power arrives, not just the win rate.
 3. **An agent that updates with one room left** cost Monolith about 20 points. Its clock put the last
    update there, so players could not respond. That is arbitrary, and is why the two-room rule exists.
-4. **The bot must know about a class**, or it measures the wrong thing. At first it vetted the agent
+4. **Vetting the agent in the room that triggered a restock was wasted**: it updated again at once.
+   The bot never does this, so bot runs could not show it. Play the timing edge cases by hand.
+5. **The bot must know about a class**, or it measures the wrong thing. At first it vetted the agent
    last, and its results said nothing about the rule.
 
 **Why Weekend fails:** with no orbital at all, the cost alone takes 22 points in Greenfield and 33 in

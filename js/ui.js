@@ -540,7 +540,7 @@
   }
   UI.cheats = {};
   const cheatLine = () => [UI.cheats.iddqd && '<b>IDDQD</b> nothing can hurt you', UI.cheats.idkfa && '<b>IDKFA</b> no clock, no freeze, no boss']
-    .filter(Boolean).concat(CLASSES[UI.cls()].preview ? [`<b>${CLASSES[UI.cls()].name}</b> class preview: ${esc(CLASSES[UI.cls()].power)} ${esc(CLASSES[UI.cls()].cost)}`] : [])
+    .filter(Boolean).concat(CLASSES[UI.cls()].preview ? [`<b>${CLASSES[UI.cls()].name}</b> class preview: ${esc(CLASSES[UI.cls()].short)}`] : [])
     .concat(UI.cheats.iddqd || UI.cheats.idkfa || CLASSES[UI.cls()].preview ? ['runs are not recorded'] : []).join(' · ');
   UI.cls = () => Object.keys(CLASSES)[0];
   function titleHTML() {
@@ -583,9 +583,9 @@
     Rn.drawGraph(c, game, 460, 210, { pkgLabels: true, t: 0 });
     // who did this: the top left corner is always clear, because only app and prod are over there
     c.imageSmoothingEnabled = false;
-    c.drawImage(DH.Sprites.avatar(Rn.me, 0), PIC.x, PIC.y, PIC.w, PIC.h, 8, 4, 40, 50);
+    c.drawImage(DH.Sprites.avatar(Rn.me, 0), PIC.x, PIC.y, PIC.w, PIC.h, 8, 2, 32, 40);
     c.fillStyle = '#8fb8b2'; c.font = '10px ui-monospace, Menlo, monospace'; c.textAlign = 'left';
-    AVATARS[Rn.me.look].name.split(' ').forEach((w, i) => c.fillText(w, 10, 64 + i * 11));
+    AVATARS[Rn.me.look].name.split(' ').forEach((w, i) => c.fillText(w, 10, 52 + i * 10));
   }
 
   // ------------------------------------------------------------------ input
