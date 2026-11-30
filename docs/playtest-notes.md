@@ -4,7 +4,114 @@ What players reported, what it turned out to be, and what was done. Newest first
 anything without a **Status** has not been looked at yet.
 
 Players so far: Mary (not a gamer; criminal defense attorney; 27" iMac, Safari, a minimum font size
-set; won her first run, an S, on run 33).
+set; won her first run, an S, on run 33). Players A to D (a group chat, 2026-11-29; see below).
+
+## 2026-11-29: four players in a group chat
+
+From a chat log the owner supplied. It is paraphrased, and replies in it sometimes cross. Browsers,
+projects and how far anyone got are unknown.
+
+| Player | Build | Where they stand |
+| --- | --- | --- |
+| A | an earlier one, exact build unknown (owner) | already a fan |
+| B | an earlier one, exact build unknown (owner) | already a fan; "part of the target audience" |
+| C | first played that day | bounced off the words, replayed, ended at "it's good" |
+| D | first played that day | hadn't really tried it at first because of the words; then played and called it good, "not a slop game" |
+
+**Which build C and D had:** almost certainly one with avatars. The picker went live at 11:09 and C
+first commented at 13:45. The manual section C was reading at 15:03, "Choosing your engineer", was
+only added that morning (72e33a5). The owner believes they had no avatars to choose from. Nobody in
+the chat mentions the picker, so they may not have noticed it. Either way, nothing below has been
+fixed since.
+
+### What works: keep it
+- **The graph as the world.** A: the dungeon is the character you are building, and its problems
+  hit your own powerups. B agreed. A also said the game "maps to something real".
+- **Going back to the registry for upgrades**, instead of selection boxes popping up mid-fight
+  ("the genre standard"). A called it a real innovation. D agreed, and said `app` is the best place
+  to teach, because players are going there anyway.
+- **You can just play.** A said so from the start. C found it out on the second try: you play first
+  and the words come after. B enjoyed it more once they started reading.
+- **The manual.** Partway through, C said they enjoyed it more than the game.
+
+### Clicking away opens the whole help screen (C)
+C's first impression was a wall of text that stopped the game. They had clicked out of the game to
+type in chat, and thought the text was part of the game. Once they just played, their opinion turned.
+In the chat this was first put down to C pressing H, but C was right.
+**Status:** cause confirmed in the code, not fixed. The `blur` handler in `js/main.js` pauses by
+opening help ("the help screen doubles as the pause screen"). 5d334b6 did the same. Anyone who
+switches windows mid-run gets it. This does not explain C's first comment ("too many words", "just
+going and going"); the log doesn't say which screen that was about.
+
+### The first registry visit is too much at once (C; A and B agree in part)
+This is separate from the help screen: C hit it on a later, serious attempt. C's point is density,
+not the total: Pokemon also has a lot of words, but hands them out in small pieces.
+- **Tools:** C couldn't tell whether the bottom row was for sale, what "c" meant, how many they had,
+  or that tools can be bought again, short of reading the manual. B says they are easy to forget.
+  The owner agrees they are a problem and has no fix yet. Among Mary's breakthroughs were finding
+  Refresh Registry and the Rollback Plan, which had been there all along.
+- **Packages:** C could tell they were cards, but not how to judge which was the better choice, and
+  could get there by just blasting around.
+- **Other views:** A agreed it is a lot at once, but said the data is all relevant. B thinks the
+  screen is great and doesn't know how to improve it, but needed a few trips to learn the game.
+**Status:** seen in our own screenshot of the current build (C's isn't in the log), not fixed. All
+nine tools show on the first visit. With the 3 commits in that screenshot, seven are dimmed,
+including several that have no use yet. Prices say "4c", and "c" is never spelled out. Two small
+lines do say tools cost commits, above the cards and below the tools, but neither is beside the
+prices. The balance is in the first line and the top bar. C guessed commits were coins, but wasn't
+sure.
+
+### End-of-room messages go away too fast (D)
+**Status:** two candidates, not fixed; ask D which. The small "VETTED" or "BACK UP" text over the
+player lasts 0.9s. Most banners last 2.3s however long the text is (the boss intro gets 3.3s). Clearing one room can queue several, and any past four waiting are silently dropped.
+
+### The terms are only learned by repetition (D)
+D knows what "vet" means in general, but needed several doors to see what it means here, and about
+three outages to understand "down". Nothing links these words to game ideas players already know. D
+thinks learning by replaying is defensible, but extra friction that filters out casual players.
+**Status:** not fixed. The game does explain these as they happen: a hint says what a down node takes
+offline and how to fix it, incident rooms say clearing them brings the node back, outages get
+banners, and cleared rooms say "VETTED". D still needed several tries, so the likely problem is that
+the text isn't noticed or read, not that it is missing. Look at where hints sit and how long
+messages stay before adding more words.
+
+### Flavor and rules look alike (D)
+D suggested grey flavor text and colored mechanics, but worried it could hurt the look. D also wants
+symbols in place of repeated explanations, introduced a few at a time, and a stronger visual identity
+before any paid release. C also asked for things players can grasp at a glance. A suggested an icon
+per upgrade type, also used on the map.
+**Status:** needs a design decision. Registry cards already use dim italics for flavor, white and
+cyan for powers and green for hardened; D still found the two hard to tell apart.
+
+### The strategy can be missed (C)
+C's summary was harder and harder bullet hell with an IT theme, where the words add "some sauce" but
+are mostly unimportant. The owner called that reasonable, though the words matter to a strategic
+player. C also said it took friends insisting before they tried hard enough for it to get fun, and
+that a game needing a manual and several runs, without a quick hook, is hard to stick with. Someone
+who finds it alone may just leave.
+**Status:** open. Ask new players what their choices changed, not just whether they had fun.
+
+### Where they disagree
+- **Cut words?** C: yes, fewer at a time. D: too many, but don't cut them, because "that's the joke".
+  C disagreed: to a player they are the instructions. A and B mostly like them.
+- **Popups the first time something appears?** A suggested them. D objected to breaking up the
+  action, especially while aiming with a mouse. Both were open to teaching between fights: D in
+  `app`, A with a short registry introduction on the first visit.
+- **Charge for it?** D first thought it should be paid, then said not yet. B: free on Hacker News
+  reaches the most people who will enjoy it; a dollar makes people give it more than 90 seconds.
+  A: add achievements and it is nearly ready for early access.
+
+### Ideas, not decided
+"Reroll" instead of "Refresh Registry" (A); a collectible enemy database (A); the map as an
+fsn-style window (A); achievements (A); a video or trailer (B, the owner); more pictures (B); a
+novice UI (the owner). An aptitude-style registry was rejected by A and C. Suggested references:
+Titanium Court for its use of words (A); Balatro and Dicey Dungeons for lots of text that doesn't
+overwhelm (C). Use them to study pacing, not to copy.
+
+### Follow-up
+The owner asked C what the manual taught them that the game should make clear. C was still reading
+when the log ended, so **ask again**, but C is no longer a fresh player for testing onboarding. Also
+ask C and D whether they noticed the avatar picker, and D which message went by too fast.
 
 ## 2026-11-26
 
