@@ -79,7 +79,7 @@ fixed between their session and these notes.
 C's first impression was a wall of text that stopped the game. They had clicked out of the game to
 type in chat, and thought the text was part of the game. Once they just played, their opinion turned.
 In the chat this was first put down to C pressing H, but C was right.
-**Status:** fixed 2026-11-30; tested with simulated events only, not a real window switch or Safari. The `blur` handler in `js/main.js` paused by
+**Status:** fixed 2026-11-30; the owner confirmed it works as expected in Chrome and Safari. The `blur` handler in `js/main.js` paused by
 opening help, so anyone who switched windows mid-run got it (5d334b6 did the same). Losing focus now
 shows a small PAUSED card over the frozen fight: Enter or a click resumes, H opens help. Esc, which
 also opened help, shows the same card. H on its own still opens help. This does not explain C's first comment ("too many words", "just
