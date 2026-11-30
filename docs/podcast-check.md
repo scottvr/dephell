@@ -2,9 +2,8 @@
 
 On 2026-11-30 the owner gave the README and the operator's manual to NotebookLM and had it make a
 two-host "Audio Overview". The hosts never played the game. They talk as if they had, so each claim
-shows what a reader could come away believing. The owner has the
-transcript, `Gemini-generated_podcast_transcript.md`, which may not be in this repo. Its speakers
-aren't labelled.
+shows what a reader could come away believing. The transcript,
+which didn't label its speakers, wasn't kept in this repo; what it showed us is below.
 
 **How to use it:** it tests our *words*, not the game. It can't show whether anything is fun. This
 format praises everything, so ignore the praise. It also shortens and invents, so a wrong claim only
