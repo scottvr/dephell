@@ -150,12 +150,8 @@ already hates it).
 7. For each project, is there a run that earns an S? Use a bot that plays for grades.
 
 ### For players
-Don't play them the podcast or explain anything first. Ask what happened, not whether a claim is true.
-1. Did one of your powers ever stop working? When, and why do you think it did?
-2. How did you choose your last package? What did it cost you?
-3. Did you leave any rooms unvetted? Was that on purpose, and what happened because of it?
-4. How do you ship a feature, and when can you deploy?
-5. Why was the boss the way it was? What would you do differently next time?
+These are now part of "Asking players" in `playtest-notes.md`, the one list to use. Don't play
+anyone the podcast first.
 
 **Repeat this after big manual changes,** keeping the same source files each time. Different
 results aren't proof of better writing: the hosts say something different every time.

@@ -6,6 +6,47 @@ anything without a **Status** has not been looked at yet.
 Players so far: Mary (not a gamer; criminal defense attorney; 27" iMac, Safari, a minimum font size
 set; won her first run, an S, on run 33). Players A to D (a group chat, 2026-11-29; see below).
 
+## Asking players
+
+**Nobody has to fill anything in.** Let people play first and explain nothing. Then ask **one or
+two** of these, starting with the ones in bold. If someone is already talking, just listen. Send
+whatever they say, however messy; whoever keeps these notes sorts it and adds a row to the log.
+
+Ask what happened, not whether something is true or good. "Nothing" and "I don't know" are useful
+answers.
+
+1. **Was there a moment when you tensed up? What was happening?** (tension)
+2. **What was the last thing that hurt you, and how?** (can they read the fight?)
+3. **How did you choose your last package? What did it cost you, and how did it change the fights?**
+   (does the strategy reach the fight?)
+4. Did one of your powers ever stop working? When, and why do you think it did? (do they notice
+   outages?)
+5. How did you move during fights? Did you ever just stay put? (A bot that aims perfectly often got
+   through Weekend's rooms without moving. That says nothing yet about people.)
+6. Did you leave any rooms unvetted? Was that on purpose, and what happened because of it?
+7. How do you ship a feature, and when can you deploy?
+8. Why was the boss the way it was? (Only if they reached it.)
+9. Did you want to play again? What would you do differently?
+
+There are no scores and nothing to pass. Look for the same answer from different people, and don't
+make the game harder or easier because of one answer. Some questions come from the old prototype's
+fun tune-up protocol (`archived/v0-prototype/`). Its rubric, pass/fail limits and tools were left
+behind: they were built for a different game, and its one recorded human run showed a flat run that
+the automated checks had missed.
+
+## Log
+
+One row per playtest, newest first. Write "unknown" rather than guessing.
+
+| Date | Who | Build | How far | What stood out |
+| --- | --- | --- | --- | --- |
+| 2026-11-29 | Mary | with avatars; exact build unknown | unknown | The Cursor is her favorite. |
+| 2026-11-29 | C | first played that day; almost certainly with avatars | unknown | Help opened when they clicked away; the registry was too much at once; ended at "it's good". |
+| 2026-11-29 | D | first played that day; almost certainly with avatars | unknown | Messages go too fast; "vet" and "down" took repetition; too many words, but don't cut them. |
+| by 2026-11-29 | A and B | earlier; unknown | unknown | Fans. A praised the graph as the world (B agreed) and going back for upgrades. B needed a few tries to learn the game. |
+| by 2026-11-28 | Mary | unknown | unknown | Worked out containers and pins, and used both. |
+| 2026-11-26 | Mary | 9d55e05 | shipped with an S on run 33, after about 30 losses in a row | Learning to fight came first; then cover, the Rollback Plan and Refresh Registry. |
+
 ## 2026-11-29: four players in a group chat
 
 From a chat log the owner supplied and trimmed of unrelated talk. It is paraphrased, and replies in
