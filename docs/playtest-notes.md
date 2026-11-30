@@ -8,21 +8,21 @@ set; won her first run, an S, on run 33). Players A to D (a group chat, 2026-11-
 
 ## 2026-11-29: four players in a group chat
 
-From a chat log the owner supplied. It is paraphrased, and replies in it sometimes cross. Browsers,
-projects and how far anyone got are unknown.
+From a chat log the owner supplied and trimmed of unrelated talk. It is paraphrased, and replies in
+it sometimes cross. Browsers, projects and how far anyone got are unknown.
 
 | Player | Build | Where they stand |
 | --- | --- | --- |
-| A | an earlier one, exact build unknown (owner) | already a fan |
-| B | an earlier one, exact build unknown (owner) | already a fan; "part of the target audience" |
-| C | first played that day | bounced off the words, replayed, ended at "it's good" |
-| D | first played that day | hadn't really tried it at first because of the words; then played and called it good, "not a slop game" |
+| A | an earlier one, exact build unknown (owner) | veteran sysadmin; already a fan |
+| B | an earlier one, exact build unknown (owner) | veteran sysadmin; already a fan; "part of the target audience" |
+| C | first played that day | some IT background; bounced off the words, replayed, ended at "it's good" |
+| D | first played that day | says the dev humor is often lost on them; hadn't really tried it at first because of the words; then played and called it good, "not a slop game" |
 
 **Which build C and D had:** almost certainly one with avatars. The picker went live at 11:09 and C
 first commented at 13:45. The manual section C was reading at 15:03, "Choosing your engineer", was
 only added that morning (72e33a5). The owner believes they had no avatars to choose from. Nobody in
-the chat mentions the picker, so they may not have noticed it. Either way, nothing below has been
-fixed since.
+the chat mentions the picker, so they may not have noticed it. Either way, nothing below had been
+fixed between their session and these notes.
 
 ### What works: keep it
 - **The graph as the world.** A: the dungeon is the character you are building, and its problems
@@ -38,9 +38,10 @@ fixed since.
 C's first impression was a wall of text that stopped the game. They had clicked out of the game to
 type in chat, and thought the text was part of the game. Once they just played, their opinion turned.
 In the chat this was first put down to C pressing H, but C was right.
-**Status:** cause confirmed in the code, not fixed. The `blur` handler in `js/main.js` pauses by
-opening help ("the help screen doubles as the pause screen"). 5d334b6 did the same. Anyone who
-switches windows mid-run gets it. This does not explain C's first comment ("too many words", "just
+**Status:** fixed 2026-11-30; tested with simulated events only, not a real window switch or Safari. The `blur` handler in `js/main.js` paused by
+opening help, so anyone who switched windows mid-run got it (5d334b6 did the same). Losing focus now
+shows a small PAUSED card over the frozen fight: Enter or a click resumes, H opens help. Esc, which
+also opened help, shows the same card. H on its own still opens help. This does not explain C's first comment ("too many words", "just
 going and going"); the log doesn't say which screen that was about.
 
 ### The first registry visit is too much at once (C; A and B agree in part)
@@ -62,8 +63,10 @@ prices. The balance is in the first line and the top bar. C guessed commits were
 sure.
 
 ### End-of-room messages go away too fast (D)
-**Status:** two candidates, not fixed; ask D which. The small "VETTED" or "BACK UP" text over the
-player lasts 0.9s. Most banners last 2.3s however long the text is (the boss intro gets 3.3s). Clearing one room can queue several, and any past four waiting are silently dropped.
+**Status:** three candidates, not fixed; ask D which. The small "VETTED" or "BACK UP" text over the
+player lasts 0.9s. Most banners last 2.3s however long the text is (the boss intro gets 3.3s).
+Banner timers also keep running while the game is paused or another screen is open, so one can
+expire unseen. Clearing one room can queue several, and any past four waiting are silently dropped.
 
 ### The terms are only learned by repetition (D)
 D knows what "vet" means in general, but needed several doors to see what it means here, and about

@@ -8,7 +8,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const chrome = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const all = ['title', 'hub', 'registry', 'registry2', 'combat', 'combat2', 'incident', 'hub2', 'map', 'deploy', 'boss', 'postmortem', 'release', 'help', 'explore-hub', 'explore-map', 'explore-done', 'explore-door', 'explore-out', 'avatars', 'lineup', 'colors', 'outfits', 'wardrobe', 'class'];
+const all = ['title', 'hub', 'registry', 'registry2', 'combat', 'combat2', 'incident', 'hub2', 'map', 'deploy', 'boss', 'postmortem', 'release', 'help', 'pause', 'explore-hub', 'explore-map', 'explore-done', 'explore-door', 'explore-out', 'avatars', 'lineup', 'colors', 'outfits', 'wardrobe', 'class'];
 const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const seedArg = process.argv.find((a) => a.startsWith('--seed='));
 const projArg = process.argv.find((a) => a.startsWith('--project='));

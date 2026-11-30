@@ -123,6 +123,7 @@ b { font-weight: 700; }
 .center { width: 1320px; margin: 52px auto 0; border: 2px solid var(--line); background: #040b0d; padding: 44px 52px; }
 .center h2 { font-size: 48px; } .center p { color: #8fd0c8; margin: 12px 0; }
 .center ul { margin: 12px 0; padding-left: 36px; color: var(--amber); } .center li.ok { color: var(--green); } .center li.bad { color: var(--red); }
+#overlay.see { background: rgba(3, 7, 8, .6); } .center.pause { width: fit-content; margin-top: 380px; text-align: center; }
 .center .btns { margin-top: 32px; display: flex; gap: 28px; }
 .btn { border: 2px solid var(--cyan); color: var(--cyan); padding: 12px 32px; cursor: pointer; background: #020607; font-size: 26px; }
 .btn.dim { border-color: var(--line); color: var(--dim); } .btn:hover { background: #0a2224; }

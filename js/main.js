@@ -130,15 +130,16 @@
     if (e.repeat) { keys.add(code); return; } // a key held through an overlay still counts as held
     if (!game) return;
     if (code === 'Tab' || code === 'KeyM') { UI.open('map'); return; }
-    if (code === 'KeyH' || code === 'Escape') { UI.open('help'); return; }
+    if (code === 'KeyH') { UI.open('help'); return; }
+    if (code === 'Escape') { UI.open('pause'); return; }
     keys.add(code);
     pressed.add(code);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => {
     keys.clear(); mouse.down = false;
-    // losing focus pauses: the help screen doubles as the pause screen
-    if (game && !UI.mode && !botMode && (game.run.phase === 'run' || game.run.phase === 'boss')) UI.open('help');
+    // losing focus pauses. Not with the help screen: a player who clicked away took it for part of the game.
+    if (game && !UI.mode && !botMode && (game.run.phase === 'run' || game.run.phase === 'boss')) UI.open('pause');
   });
   function mousePos(e) {
     const r = canvas.getBoundingClientRect();
@@ -263,6 +264,7 @@
       case 'explore-door': fastForward((g) => g.run.tick >= 20 && g.room.cleared && g.run.cur === 'app'); UI.open('deploy'); break;
       case 'explore-out': fastForward(() => false); UI.open('report'); break;
       case 'help': UI.open('help'); break;
+      case 'pause': fastForward((g) => g.run.tick >= 4 && fighting(g)); UI.open('pause'); break;
       case 'avatars': avatarSheet(); break;
       case 'colors': colorSheet(); break;
       case 'outfits': outfitSheet(); break;
@@ -457,6 +459,32 @@
       check('the close label closes the map', !UI.mode);
       UI.open('help'); document.getElementById('overlay').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       check('a click on the backdrop closes help', !UI.mode);
+      const press = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+      const blur = () => window.dispatchEvent(new Event('blur'));
+      blur();
+      const card = document.querySelector('.ov').textContent.match(/[A-Za-z]+/g);
+      check('losing focus shows a short pause card, not help', UI.mode === 'pause' && card[0] === 'PAUSED' && card.length < 10, card.join(' '));
+      blur(); press('KeyW'); press('Space');
+      check('moving, dashing or losing focus again leaves it paused', UI.mode === 'pause');
+      press('Enter');
+      check('Enter resumes', !UI.mode);
+      blur(); document.querySelector('.pause h2').click();
+      check('a click on the pause card resumes', !UI.mode);
+      blur(); document.getElementById('overlay').click();
+      check('a click beside the pause card resumes', !UI.mode);
+      blur(); document.querySelector('.pause [data-act="help"]').click();
+      check('help is one click from the pause card, on a solid background', UI.mode === 'help' && !document.getElementById('overlay').classList.contains('see'));
+      press('KeyH'); blur(); press('KeyH');
+      check('...or one key', UI.mode === 'help');
+      press('KeyH'); press('Escape');
+      check('Esc pauses too', UI.mode === 'pause');
+      press('Escape');
+      check('...and resumes', !UI.mode);
+      press('KeyH');
+      check('H still opens help', UI.mode === 'help');
+      press('KeyH'); UI.open('registry'); blur();
+      check('losing focus leaves an open screen alone', UI.mode === 'registry');
+      press('KeyE');
       const left0 = game.run.ticksLeft, commits0 = game.run.commits;
       game.run.ticksLeft = 3; game.run.commits = 10; UI.open('registry');
       check('registry suggests a rollback plan when prod is close', /Rollback Plan/.test((document.querySelector('.ov .tip') || {}).textContent || ''));

@@ -242,6 +242,7 @@
     if (mode === 'report') UI.reportAt = performance.now();
     const ov = $('overlay'), full = $('full');
     ov.classList.add('hidden'); full.classList.add('hidden');
+    ov.classList.toggle('see', mode === 'pause'); // the pause card leaves the frozen fight in view
     if (mode === 'title' || mode === 'report' || mode === 'wardrobe') { full.classList.remove('hidden'); if (mode === 'title') renderTitle(); else if (mode === 'wardrobe') renderWardrobe(); else { full.innerHTML = reportHTML(); drawReportGraph(); } }
     else {
       ov.classList.remove('hidden');
@@ -249,6 +250,7 @@
       if (mode === 'map') { if (!game.run.graph.nodes[mapSel]) mapSel = 'app'; if (game.run.cur !== 'prod') mapSel = game.run.cur; renderMap(); }
       if (mode === 'deploy') renderDeploy();
       if (mode === 'help') renderHelp();
+      if (mode === 'pause') renderPause();
     }
     $('hint').innerHTML = '';
     DH.Audio.sfx('ui');
@@ -451,6 +453,12 @@
     $('overlay').innerHTML = html + '</div></div>';
   }
 
+  // ---- pause: opens by itself when the window loses focus, so it stays this short. Rules belong in help.
+  function renderPause() {
+    $('overlay').innerHTML = `<div class="ov"><div class="center pause"><h2>PAUSED</h2>
+      <div class="btns"><span class="btn" data-act="close">ENTER or click — resume</span><span class="btn dim" data-act="help">H — help</span></div></div></div>`;
+  }
+
   // ---- help
   function renderHelp() {
     const ex = game.run.explore;
@@ -605,6 +613,7 @@
       if (best) { if (best === mapSel) mapAct('travel'); else { mapSel = best; confirmX = null; DH.Audio.sfx('ui'); renderMapInfo(); drawBigMap(performance.now() / 1000); } }
       return;
     }
+    if (UI.mode === 'pause') { if (el && el.dataset.act === 'help') UI.open('help'); else UI.close(); return; } // a click anywhere else resumes
     if (!el) return;
     if (el.dataset.card != null) {
       const i = +el.dataset.card;
@@ -688,6 +697,7 @@
       return true;
     }
     if (UI.mode === 'deploy') { if (code === 'Enter' && (S.canDeploy(game) || S.canClockOut(game))) ship(); else if (code === 'KeyE' && !e.repeat) UI.close(); return true; }
+    if (UI.mode === 'pause') { if (code === 'Enter') UI.close(); else if (code === 'KeyH') UI.open('help'); return true; }
     if (UI.mode === 'help') { if (code === 'KeyH' || code === 'Enter') UI.close(); return true; }
     return true;
   };
