@@ -96,8 +96,15 @@ not the total: Pokemon also has a lot of words, but hands them out in small piec
   could get there by just blasting around.
 - **Other views:** A agreed it is a lot at once, but said the data is all relevant. B thinks the
   screen is great and doesn't know how to improve it, but needed a few trips to learn the game.
-**Status:** seen in our own screenshot of the current build (C's isn't in the log), not fixed. All
-nine tools show on the first visit. With the 3 commits in that screenshot, seven are dimmed,
+**Status:** tools changed 2026-11-30, not yet seen by a player. Helping players compare packages is
+still open. Until the first pick or the first cleared room, tools with nothing to work on are left
+out (Greenfield shows five, not nine). Ones you can't afford yet stay, as something to save for, and
+every tool keeps its key. Prices say "commits", with your balance in the tools heading and a note that you
+can buy the same tool again. Later on, a tool you can't use says why instead of what it does. In Greenfield
+that is 91 words outside the cards, down from 128. Package text is unchanged.
+
+What we found first, in our own screenshot of the build before this change (C's isn't in the log):
+all nine tools showed on the first visit. With the 3 commits in that screenshot, seven are dimmed,
 including several that have no use yet. Prices say "4c", and "c" is never spelled out. Two small
 lines do say tools cost commits, above the cards and below the tools, but neither is beside the
 prices. The balance is in the first line and the top bar. C guessed commits were coins, but wasn't
@@ -108,6 +115,9 @@ sure.
 player lasts 0.9s. Most banners last 2.3s however long the text is (the boss intro gets 3.3s).
 Banner timers also keep running while the game is paused or another screen is open, so one can
 expire unseen. Clearing one room can queue several, and any past four waiting are silently dropped.
+**Idea (owner, 2026-11-30):** let messages overlap in time, offset or clustered, each with its own
+timer, so none is dropped. Suggested limits: stack them in one fixed place, cap how many show at
+once, make the rest wait rather than dropping them, and keep the arena clear mid-fight.
 
 ### The terms are only learned by repetition (D)
 D knows what "vet" means in general, but needed several doors to see what it means here, and about

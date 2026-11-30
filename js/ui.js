@@ -16,7 +16,8 @@
   const setHTML = (id, v) => { if (cache[id] === v) return false; cache[id] = v; $(id).innerHTML = v; return true; };
   const setClass = (id, v) => { if (cache['c:' + id] !== v) { cache['c:' + id] = v; $(id).className = v; } };
 
-  const TOOL_HOW_DEFAULT = 'Tools cost commits: press the key on a tool or click it. Point at a tool to see how it works.';
+  const TOOL_HOW_DEFAULT = 'Press a tool\'s key or click it. Point at one to see how it works.';
+  const commits = (n) => `${n} commit${n === 1 ? '' : 's'}`;
   UI.init = function (h) {
     hooks = h;
     // the registry's how-to line follows whichever tool is under the pointer
@@ -292,6 +293,21 @@
     return lines.join('\n');
   }
 
+  // Why a tool would do nothing right now, whatever you can afford ('' if it would work). Matches S.buyTool.
+  function noUse(id) {
+    const run = game.run, g = run.graph;
+    if (id === 'drink' && run.stability >= run.maxStability) return 'Your stability is full.';
+    if (id === 'tests' && run.obsBase >= 3) return 'It has nothing more to add.';
+    if (id === 'shim' && !G.activeConflicts(g, run.shims).length) return 'No version conflict to hide.';
+    if (id === 'refactor' && run.debt <= 0) return 'No debt to pay down.';
+    if ((id === 'reroll' || id === 'force') && run.freeze) return 'Not during a change freeze.';
+    if (id === 'reroll' && S.ownsAll(game)) return 'You have every package.';
+    if (id === 'reroll' && run.offerTaken) return 'Wait for the next restock.';
+    if (id === 'force' && run.offers.every((o) => g.nodes[o])) return 'No packages left to take.';
+    if (id === 'force' && !run.offerTaken) return 'Take a package first.';
+    return '';
+  }
+
   function renderRegistry() {
     const run = game.run, g = run.graph, obs = game.stats.obs;
     let body;
@@ -317,16 +333,14 @@
           ${warn}${couple}${def.flag === 'unpublish' ? '<div class="warn">⚠ UNPUBLISHABLE: its author can pull it any time. Vetting will not stop the pager taking it down; a pin will.</div>' : ''}${def.grows ? '<div class="warn">⚠ GROWS: every registry restock it starts calling one more legacy dependency, unvetted.</div>' : ''}<div class="go">ENTER — npm install</div></div>`;
       }).join('') + '</div>';
     }
-    const conflict = G.activeConflicts(g, run.shims).length;
+    // Before the first pick of a run, leave out tools with nothing to work on. One you cannot afford yet
+    // stays: it is something to save for. Each tool keeps its own key, shown or not.
+    const first = !run.tick && !run.offerTaken;
+    let later = 0;
     const tools = TOOLS.map((tl, i) => {
-      let no = run.commits < tl.cost;
-      if (tl.id === 'shim' && !conflict) no = true;
-      if (tl.id === 'tests' && run.obsBase >= 3) no = true;
-      if (tl.id === 'drink' && run.stability >= run.maxStability) no = true;
-      if (tl.id === 'refactor' && run.debt <= 0) no = true;
-      if (tl.id === 'reroll' && (run.offerTaken || run.freeze || S.ownsAll(game))) no = true;
-      if (tl.id === 'force' && (!run.offerTaken || run.freeze || run.offers.every((id) => g.nodes[id]))) no = true;
-      return `<div class="tool${no ? ' no' : ''}" data-tool="${tl.id}" data-i="${i}"><i>${tl.cost}c</i><b>[${'4567890-='[i]}] ${esc(tl.name)}</b><span>${esc(tl.desc)}</span></div>`;
+      const why = noUse(tl.id), no = why ? ' no idle' : run.commits < tl.cost ? ' no' : '';
+      if (first && why) { later++; return ''; }
+      return `<div class="tool${no}" data-tool="${tl.id}" data-i="${i}"><b>[${'4567890-='[i]}] ${esc(tl.name)}</b><i>${commits(tl.cost)}</i><span>${esc(why || tl.desc)}</span></div>`;
     }).join('');
     // one tip, only when it is actionable right now
     const key = (id) => '4567890-='[TOOLS.findIndex((tl) => tl.id === id)];
@@ -335,8 +349,8 @@
     if ((S.canDeploy(game) || run.freeze || run.ticksLeft <= 4) && !run.tools.rollback && run.commits >= cost('rollback')) tip = `Prod is close. A <b>Rollback Plan</b> [${key('rollback')}] is a heal you carry into the fight: press <kbd>R</kbd> when it gets bad.`;
     else if (UI.novice && G.packages(g).length && !run.offerTaken && !run.freeze && run.offers.length && run.commits >= cost('reroll')) tip = `None of these fit your build? <b>Refresh Registry</b> [${key('reroll')}] rerolls all three for ${cost('reroll')} commits.`;
     $('overlay').innerHTML = `<div class="ov"><span class="close" data-act="close"><kbd>E</kbd> close</span><h2>REGISTRY</h2>
-      <div class="lede">Take one package per restock. You get its power now. Its dependency tree becomes rooms: vet them all and the package hardens; ignore them and the pager finds them. <b style="color:#eaffff">${run.commits} commits</b> to spend on tools.</div>
-      ${tip ? `<div class="tip">${tip}</div>` : ''}${body}<div class="tools">${tools}</div><div class="toolhow" id="toolhow">${TOOL_HOW_DEFAULT}</div></div>`;
+      <div class="lede">${first ? 'Take one. You get its power now, and everything it needs becomes rooms. Clear them all to harden it.' : 'Take one package per restock. Vet every room it adds to harden it. Leave them and the pager finds them.'}</div>
+      ${tip ? `<div class="tip">${tip}</div>` : ''}${body}<div class="toolhead"><b>TOOLS</b> You can buy the same one again.${later ? ` ${later} more appear after you take a package.` : ''}<span>You have <b>${commits(run.commits)}</b></span></div><div class="tools">${tools}</div><div class="toolhow" id="toolhow">${TOOL_HOW_DEFAULT}</div></div>`;
   }
 
   // ---- map
@@ -355,7 +369,7 @@
     if (!n) return acts;
     const travelWhy = !idle ? 'finish the fight first' : mapSel === run.cur ? 'you are here' : run.freeze && n.state === 'unvetted' ? 'change freeze: only outages can be fixed' : !G.enterable(g, mapSel) ? (run.freeze ? 'frozen rooms in the way: hotfix it instead' : 'vet a node that requires it first') : '';
     acts.push({ key: 'Enter', id: 'travel', label: n.state === 'vetted' || mapSel === 'app' ? 'Travel here' : n.state === 'down' ? 'Travel here and fix it (fight)' : n.kind === 'pkg' ? 'Travel here and integrate it (fight)' : 'Travel here and vet it (fight)', no: travelWhy });
-    if (n.state === 'down') acts.push({ key: 'H', id: 'hotfix', label: `Hotfix from here (${TUNE.hotfixCommits}c, +${TUNE.hotfixDebt} debt)`, no: !idle ? 'finish the fight first' : run.commits < TUNE.hotfixCommits ? 'not enough commits' : '' });
+    if (n.state === 'down') acts.push({ key: 'H', id: 'hotfix', label: `Hotfix from here (${commits(TUNE.hotfixCommits)}, +${TUNE.hotfixDebt} debt)`, no: !idle ? 'finish the fight first' : run.commits < TUNE.hotfixCommits ? 'not enough commits' : '' });
     if ((n.state === 'unvetted' || S.yankable(n)) && mapSel !== 'app') acts.push({ key: 'P', id: 'pin', label: `Pin version (${run.tools.pin} charge${run.tools.pin === 1 ? '' : 's'})`, no: n.pinned ? 'already pinned' : run.tools.pin < 1 ? 'buy Pin Version at the registry' : '' });
     if (n.kind !== 'pkg' && mapSel !== 'app') acts.push({ key: 'C', id: 'contain', label: `Containerize (${run.tools.container} charge${run.tools.container === 1 ? '' : 's'})`, no: n.contained ? 'already contained' : run.tools.container < 1 ? 'buy Container at the registry' : '' });
     if (n.kind === 'pkg') acts.push({ key: 'X', id: 'uninstall', label: confirmX === mapSel ? 'REALLY uninstall? press X again' : 'Uninstall package', no: run.cur !== 'app' ? 'only from app' : !idle ? 'finish the fight first' : '' });

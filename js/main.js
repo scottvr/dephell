@@ -485,6 +485,80 @@
       press('KeyH'); UI.open('registry'); blur();
       check('losing focus leaves an open screen alone', UI.mode === 'registry');
       press('KeyE');
+      { // the registry: what the first visit shows, and whether everything always fits
+        const g0 = game, novice0 = UI.novice, over = document.getElementById('overlay');
+        const use = (project, opts) => { game = S.newGame(0xC0FFEE, project, opts || {}); window.DH.game = game; UI.setGame(game); return game.run; };
+        const shown = () => [...document.querySelectorAll('.tool')].map((el) => el.dataset.tool);
+        const words = (sel) => [...document.querySelectorAll(sel)].map((el) => el.textContent).join(' ').match(/[A-Za-z]+/g).length;
+        let run = use('greenfield');
+        UI.open('registry');
+        const firstWords = words('.lede, .toolhead, .tools, .toolhow');
+        check('first visit: only tools with something to work on, and ones worth saving for', shown().join() === 'tests,pin,container,rollback,reroll', shown().join());
+        check('first visit: the balance and prices say commits', /You have 3 commits/.test(over.textContent) && /Rollback Plan\s*8 commits/.test(over.textContent) && !/\d+c\b/.test(over.textContent));
+        check('first visit: few words outside the cards', firstWords <= 95, firstWords + ' words'); // it was 128 before tools were trimmed
+        const labels = [...document.querySelectorAll('.tool b')].map((el) => el.textContent.slice(0, 3)).join('');
+        check('...and each tool keeps its own key', labels === '[5][7][8][0][-]', labels);
+        run.commits = 3; UI.key('Digit7', {});
+        check('...which still buys it', run.tools.pin === 1 && run.commits === 0);
+        UI.key('Escape', {});
+        S.install(game, 0); UI.open('registry');
+        check('after the first pick, all nine tools are there', shown().length === 9);
+        UI.close();
+        // an idle tool is one S.buyTool would refuse with plenty of commits, and nothing else
+        const wrong = [];
+        for (const project of Object.keys(DH.content.PROJECTS)) for (const taken of [false, true]) for (const frozen0 of [false, true]) for (const tl of DH.content.TOOLS) {
+          run = use(project); run.tick = 1; run.commits = 99;
+          if (taken) S.install(game, 0);
+          run.freeze = frozen0; UI.open('registry');
+          const idle = document.querySelector(`[data-tool="${tl.id}"]`).classList.contains('idle');
+          UI.close();
+          if (S.buyTool(game, tl.id) === idle) wrong.push([project, taken, frozen0, tl.id].join('/'));
+        }
+        check('tools say they are no use exactly when they would be refused', !wrong.length, wrong.slice(0, 4).join(' '));
+        // nothing may run off the screen: every package as an offer, with every warning showing, and the tip
+        const cut = new Set(), bottom = (el) => el.getBoundingClientRect().bottom;
+        const fits = (label) => {
+          for (const el of document.querySelectorAll('.tool')) {
+            el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+            if (bottom(document.getElementById('toolhow')) > bottom(over)) cut.add(label + ': how-to');
+          }
+        };
+        const ids = Object.keys(DH.content.PACKAGES).filter((id) => !DH.content.PACKAGES[id].starter);
+        for (const project of ['greenfield', 'monolith', 'template']) for (let i = 0; i < ids.length; i += 3) {
+          run = use(project); run.tick = 1; run.commits = 99; UI.novice = true;
+          for (const k of [5, 9, 13, 17]) { run.offers = [ids[(i + k) % ids.length]]; run.offerTaken = false; S.install(game, 0); }
+          run.offers = ids.slice(i, i + 3).filter((id) => !game.run.graph.nodes[id]); run.offerTaken = false;
+          if (!run.offers.length) continue;
+          game.stats.obs = 3; UI.open('registry');
+          if (document.querySelector('.ov .tip')) fits(project + ' tip');
+          run.offers.forEach((id, k) => {
+            UI.key('Digit' + (k + 1), {});
+            const card = document.querySelector('.card.sel'), go = card.querySelector('.go'), last = go.previousElementSibling;
+            if (bottom(last) > go.getBoundingClientRect().top) cut.add(project + ': ' + id + ' +' + Math.round((bottom(last) - go.getBoundingClientRect().top) * card.offsetHeight / card.getBoundingClientRect().height) + 'px' + (document.querySelector('.ov .tip') ? ' tip' : ''));
+          });
+          UI.close();
+        }
+        for (const body of ['rebuilding', 'freeze', 'owned']) {
+          run = use('greenfield', body === 'owned' ? { idkfa: true } : {}); run.tick = 1;
+          if (body === 'rebuilding') run.offerTaken = true; else if (body === 'freeze') run.freeze = true; else fastForward((g) => g.run.allDone);
+          if (body === 'owned' && game.run.cur !== 'app') S.travel(game, 'app');
+          run.commits = 99; run.tools.rollback = 0;
+          if (body !== 'owned') run.ticksLeft = body === 'freeze' ? 0 : 2; // close enough to prod for the rollback tip
+          UI.open('registry'); fits(body);
+          if (body !== 'owned' && !document.querySelector('.ov .tip')) cut.add(body + ': no tip to test');
+          if (body === 'owned') check('with everything installed, --force does not ask for a package', /No packages left/.test(document.querySelector('[data-tool="force"]').textContent));
+          UI.close();
+        }
+        check('registry: no card, warning or how-to is cut off', !cut.size, [...cut].slice(0, 8).join(' | '));
+        // the map: a down node's hotfix label spells out its price, inside its panel
+        run = use('greenfield'); run.commits = 99; run.graph.nodes.runtime.state = 'down'; run.graph.nodes.runtime.downWhy = 'test';
+        UI.open('map');
+        for (const k of ['ArrowRight', 'ArrowDown', 'ArrowUp', 'ArrowRight']) { if (document.querySelector('[data-act="hotfix"]')) break; UI.key(k, {}); }
+        const fix = document.querySelector('[data-act="hotfix"]'), panel = document.getElementById('mapinfo');
+        check('the hotfix price is in commits and fits its panel', !!fix && /2 commits/.test(fix.textContent) && panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight, fix && fix.textContent);
+        UI.close();
+        game = g0; window.DH.game = g0; UI.setGame(g0); UI.novice = novice0;
+      }
       const left0 = game.run.ticksLeft, commits0 = game.run.commits;
       game.run.ticksLeft = 3; game.run.commits = 10; UI.open('registry');
       check('registry suggests a rollback plan when prod is close', /Rollback Plan/.test((document.querySelector('.ov .tip') || {}).textContent || ''));
