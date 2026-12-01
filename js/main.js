@@ -6,7 +6,7 @@
 //   ?color=ID   try its color (cyan|blue|pink|lime|violet|steel)
 //   ?class=ID   play a preview class (security); those runs are not recorded
 //   ?hat=ID     try a hat (none|headset|hardhat|party|propeller|cone)     ?outline=on
-//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup|colors|outfits|wardrobe|class)
+//   ?shot=NAME  jump to a state for screenshots (title|hub|registry|combat|map|deploy|boss|postmortem|release|help|pause|messages|messages-fight|explore-hub|explore-map|explore-done|explore-door|explore-out|avatars|lineup|colors|outfits|wardrobe|class)
 (function () {
   const DH = window.DH;
   const S = DH.Sim, UI = DH.UI, Audio = DH.Audio, Render = DH.Render, Bot = DH.Bot;
@@ -264,6 +264,15 @@
       case 'explore-door': fastForward((g) => g.run.tick >= 20 && g.room.cleared && g.run.cur === 'app'); UI.open('deploy'); break;
       case 'explore-out': fastForward(() => false); UI.open('report'); break;
       case 'help': UI.open('help'); break;
+      case 'messages':
+      case 'messages-fight': {
+        // the longest real ones, all at once
+        fastForward((g) => (name === 'messages' ? g.run.tick >= 4 && g.room.cleared && g.run.cur !== 'app' : g.run.tick >= 4 && fighting(g)));
+        UI.banner({ text: 'FEATURE SHIPPED', sub: 'micro-everything@0.1 integrated  ·  3/3  ·  the DEPLOY door is open', kind: 'good', dur: 60 });
+        UI.banner({ text: 'PAGER', sub: 'left-pad@1.3 may be unpublished after the next room. Vetting will not help: pin it.', kind: 'warn', dur: 60 });
+        UI.banner({ text: 'INCIDENT', sub: 'runtime@18 shipped a "patch" release — enterprise-bus@11, legacy-auth@0.9, kubernot@1.28, micro-everything@0.1 offline', kind: 'bad', dur: 60 });
+        break;
+      }
       case 'pause': fastForward((g) => g.run.tick >= 4 && fighting(g)); UI.open('pause'); break;
       case 'avatars': avatarSheet(); break;
       case 'colors': colorSheet(); break;
@@ -479,6 +488,83 @@
       press('KeyH'); press('Escape');
       check('Esc pauses too', UI.mode === 'pause');
       press('Escape');
+      {
+        // messages: stacked, each with its own timer, none dropped
+        const box = document.getElementById('msgs'), els = [...box.children];
+        const tick = (dt) => UI.sync(0, dt);
+        const up = () => els.filter((el) => el.classList.contains('on')).map((el) => el.firstElementChild.textContent);
+        const say = (text, kind, sub, dur) => UI.banner({ text, sub: sub || '', kind: kind || 'good', dur });
+        const flush = () => { for (let i = 0; i < 12; i++) tick(9); };
+        const room0 = game.room, intro0 = game.intro;
+        flush();
+        say('A'); say('B'); say('OUT', 'bad'); say('W', 'warn'); say('C'); say('D'); say('E');
+        const seen = new Set();
+        tick(0);
+        check('three messages show at once, the worst first', up().join() === 'OUT,W,A', up().join());
+        for (let i = 0; i < 200; i++) { up().forEach((x) => seen.add(x)); tick(0.1); }
+        check('seven messages at once: every one is shown, none dropped', seen.size === 7 && !up().length, [...seen].join());
+        say('LONG', 'good', 'x'.repeat(70)); say('SHORT'); tick(0);
+        const top = els[0].offsetTop, second = els[1].offsetTop;
+        tick(2.4);
+        check('short text goes first, longer text stays', up().join() === 'LONG', up().join());
+        flush();
+        say('SHORT', 'bad'); say('LONG', 'good', 'x'.repeat(70)); tick(0);
+        const y0 = els[1].offsetTop;
+        tick(2.4);
+        check('a message never moves when the one above it ends', up().join() === 'LONG' && els[1].offsetTop === y0 && top < second);
+        flush();
+        say('G1', 'good', 'x'.repeat(90)); say('G2', 'good', 'x'.repeat(90)); say('G3', 'good', 'x'.repeat(90)); tick(0);
+        say('G4'); tick(0.1); say('WARNING', 'warn'); tick(0.1); say('RESULT', 'bad'); tick(0.1);
+        check('a message is never cut short of its minimum', up().join() === 'G1,G2,G3', up().join());
+        tick(2.1);
+        check('then waiting warnings and bad news pass good news, but a warning stays ahead of its result', up().join() === 'WARNING,RESULT,G4', up().join());
+        flush();
+        const x90 = 'x'.repeat(90);
+        say('HARDENED', 'good', x90); say('SHIPPED', 'good', x90); say('PAGER', 'warn', x90); say('OUTAGE', 'bad', x90); tick(0); tick(2.4);
+        const kept = up().join();
+        flush();
+        say('OUT1', 'bad', x90); say('OUT2', 'bad', x90); say('PAGER', 'warn', x90); tick(0); say('GOOD'); tick(2.4);
+        const held = up().join();
+        say('STRIKE', 'warn'); tick(0);
+        check('with every place full, the least urgent makes way: good news never cuts short bad news or a warning', kept === 'OUTAGE,PAGER,SHIPPED' && held === 'OUT1,OUT2,PAGER' && up().join() === 'OUT1,OUT2,STRIKE', [kept, held, up().join()].join(' / '));
+        flush();
+        for (const t of ['OUT1', 'OUT2', 'OUT3']) say(t, 'bad', x90);
+        tick(0); say('GOOD'); say('ROLLBACK'); tick(0.1); say('X IS DOWN', 'bad'); tick(2.3);
+        check('a rollback shows ahead of good news, and never after a newer outage', up().sort().join() === 'OUT3,ROLLBACK,X IS DOWN', up().join());
+        flush();
+        say('HELD'); tick(0);
+        UI.open('pause'); tick(9); say('LATER'); tick(9);
+        const during = up().join();
+        UI.close(); tick(0);
+        check('timers hold while a screen is open, and new messages wait for it to close', during === 'HELD' && up().join() === 'HELD,LATER', during + ' / ' + up().join());
+        flush();
+        game.room = { ...room0, combat: true, cleared: false }; game.intro = 0;
+        const long = 'runtime@18 shipped a "patch" release — enterprise-bus@11, legacy-auth@0.9, kubernot@1.28, micro-everything@0.1 offline';
+        for (let i = 0; i < 3; i++) say('INCIDENT', 'bad', long);
+        tick(0);
+        const hintTop = document.getElementById('hint').offsetTop;
+        check('mid-fight, three long messages fit between the floor and the hint text', box.classList.contains('low') && box.offsetTop >= 1184 && box.offsetTop + box.offsetHeight <= hintTop + 28 && els.every((el) => el.offsetLeft >= 0 && el.offsetWidth <= 1920 && el.offsetHeight <= 40), `${box.offsetTop}+${box.offsetHeight} ${els.map((el) => el.offsetWidth + 'x' + el.offsetHeight)}`);
+        game.room = room0; tick(0);
+        check('they move back up after the fight', !box.classList.contains('low') && up().length === 3);
+        flush();
+        say('GOOD'); say('OUTAGE', 'bad'); tick(0);
+        UI.bossIntro({ name: 'BOSS', why: 'why', strikes: [], missing: 0 });
+        say('NEXT', 'warn'); tick(1);
+        const alone = up().join();
+        tick(2.4);
+        check('the boss intro shows alone, then unread bad news comes back', alone === 'BOSS' && up().join() === 'OUTAGE,NEXT', alone + ' / ' + up().join());
+        say('OLD RUN'); UI.setGame(game); tick(0);
+        check('a new run starts with no old messages', !up().length);
+        let writes = 0;
+        say('STILL'); tick(0);
+        const mo = new MutationObserver(() => {});
+        mo.observe(box, { subtree: true, childList: true, attributes: true, characterData: true });
+        for (let i = 0; i < 20; i++) tick(0.01);
+        writes = mo.takeRecords().length; mo.disconnect();
+        check('a message that is only waiting out its time never touches the page', writes === 0, String(writes));
+        flush();
+        game.intro = intro0;
+      }
       check('...and resumes', !UI.mode);
       press('KeyH');
       check('H still opens help', UI.mode === 'help');

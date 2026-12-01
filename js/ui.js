@@ -9,7 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   let game = null, hooks = null;
-  let regSel = 0, mapSel = 'app', mapPos = null, confirmX = null, lastMini = 0, cache = {}, bannerQ = [], bannerT = 0, seenCombat = false;
+  let regSel = 0, mapSel = 'app', mapPos = null, confirmX = null, lastMini = 0, cache = {}, seenCombat = false;
 
   const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
   // true if it changed anything, so a caller can redraw a canvas inside it
@@ -66,7 +66,7 @@
     DH.Audio.sfx('ui');
   };
   // UI.novice: no shipped release yet, so show the beginner hints
-  UI.setGame = function (g) { game = g; UI.novice = !(hooks.meta().wins > 0); cache = {}; seenCombat = false; mapSel = 'app'; $('log').innerHTML = ''; bannerQ = []; $('banner').className = ''; };
+  UI.setGame = function (g) { game = g; UI.novice = !(hooks.meta().wins > 0); cache = {}; seenCombat = false; mapSel = 'app'; $('log').innerHTML = ''; clearMsgs(); };
 
   // ------------------------------------------------------------------ HUD sync
   const riskGlyph = (n) => (n.risk >= 3 ? ' ☠' : n.risk === 2 ? ' ▲' : '');
@@ -120,16 +120,7 @@
     const run = game.run, g = run.graph, room = game.room, st = game.stats;
     if (room.combat && !room.cleared && game.enemies.length && run.time > 6) seenCombat = seenCombat || run.stats.kills > 2;
 
-    // banner queue
-    if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').className = ''; }
-    else if (bannerQ.length) {
-      const b = bannerQ.shift();
-      $('banner').firstElementChild.textContent = b.text;
-      $('banner').lastElementChild.textContent = b.sub;
-      const busy = game.room.combat && !game.room.cleared && game.intro <= 0; // keep the arena clear mid-fight
-      $('banner').className = 'on ' + b.kind + (busy ? ' low' : '');
-      bannerT = b.dur || 2.3;
-    }
+    if (!UI.mode) syncMsgs(dt); // timers hold while a screen covers the game
     if (t - lastMini > 0.2) {
       lastMini = t;
       const c = $('minimap').getContext('2d');
@@ -225,15 +216,65 @@
     el.appendChild(d);
     while (el.children.length > 12) el.removeChild(el.firstChild);
   };
-  UI.banner = function (b) { if (bannerQ.length < 4) bannerQ.push(b); };
+
+  // ------------------------------------------------------------------ messages
+  // Up to three show at once, each in its own place with its own timer. The rest wait; none is dropped.
+  const MSG_MIN = 2.3, MSG_MAX = 6;
+  const slots = [null, null, null]; // what each place shows: { b, age, dur }
+  let msgNew = [], msgWait = [], msgLow = false;
+  // a rollback answers a key press, and "restored" must not show up after that node goes down again: it ranks with warnings
+  const urgency = (b) => (b.kind === 'bad' ? 0 : b.kind === 'warn' || b.text === 'ROLLBACK' ? 1 : 2);
+  const readTime = (b) => b.dur || Math.min(MSG_MAX, Math.max(MSG_MIN, 1 + (b.text.length + b.sub.length) / 18));
+  const msgEl = (i) => $('msgs').children[i];
+  function endMsg(i) { slots[i] = null; msgEl(i).className = 'msg off'; }
+  function showMsg(i, b) {
+    if (!slots.some(Boolean)) for (const el of $('msgs').children) el.className = 'msg'; // nothing to hold still: start from the first place
+    slots[i] = { b, age: 0, dur: readTime(b) };
+    msgEl(i).firstElementChild.textContent = b.text;
+    msgEl(i).lastElementChild.textContent = b.sub;
+    msgEl(i).className = 'msg on ' + b.kind;
+  }
+  function clearMsgs() {
+    slots.fill(null);
+    msgNew = []; msgWait = [];
+    for (const el of $('msgs').children) el.className = 'msg';
+  }
+  function syncMsgs(dt) {
+    slots.forEach((s, i) => { if (s && (s.age += dt) >= s.dur) endMsg(i); });
+    // Messages from the same moment: bad news first. Bad news and warnings also pass any good news still
+    // waiting, but never each other, so a strike's warning stays ahead of its result.
+    for (const b of msgNew.sort((x, y) => urgency(x) - urgency(y))) {
+      let at = msgWait.length;
+      if (urgency(b) < 2) while (at > 0 && urgency(msgWait[at - 1]) === 2) at--;
+      msgWait.splice(at, 0, b);
+    }
+    msgNew = [];
+    while (msgWait.length && !slots.some((s) => s && s.b.solo)) {
+      let i = slots.indexOf(null);
+      if (i < 0) {
+        // full: the least urgent makes way, then the oldest, once it has had its minimum.
+        // Good news never cuts short bad news or a warning.
+        const can = [0, 1, 2].filter((k) => slots[k].age >= MSG_MIN && (urgency(msgWait[0]) < 2 || urgency(slots[k].b) === 2));
+        if (!can.length) break;
+        i = can.sort((x, y) => urgency(slots[y].b) - urgency(slots[x].b) || slots[y].age - slots[x].age)[0];
+      }
+      showMsg(i, msgWait.shift());
+    }
+    const low = !!(game.room.combat && !game.room.cleared && game.intro <= 0); // keep the arena clear mid-fight
+    if (low !== msgLow) { msgLow = low; $('msgs').className = low ? 'low' : ''; }
+  }
+  UI.banner = function (b) { msgNew.push(b); };
   UI.bossIntro = function (boss) {
     const real = boss.strikes.filter((s) => s.why !== 'probe');
     const sub = boss.why + '\n' + (real.length
       ? `ARCHITECTURE AUDIT: ${real.length} weak point${real.length > 1 ? 's' : ''} will be struck` + (game.stats.obs >= 2 ? ': ' + real.map((s) => s.shim ? s.shim + ' shim' : game.run.graph.nodes[s.node].name).join(', ') : '')
       : 'ARCHITECTURE AUDIT: no weak points found. It is merely a boss.') +
       (boss.missing ? `\n${boss.missing} feature${boss.missing > 1 ? 's' : ''} unshipped: stakeholders are enraged` : '');
-    bannerQ = [{ text: boss.name, sub, kind: 'bad', dur: 3.3 }];
-    bannerT = 0;
+    // the intro has the screen to itself; bad news nobody has had time to read comes back after it
+    const unread = slots.filter((s) => s && s.age < MSG_MIN).map((s) => s.b).concat(msgWait, msgNew).filter((b) => b.kind === 'bad');
+    clearMsgs();
+    showMsg(0, { text: boss.name, sub, kind: 'bad', dur: 3.3, solo: true });
+    msgWait = unread;
   };
 
   // ------------------------------------------------------------------ overlays

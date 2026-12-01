@@ -35,12 +35,21 @@ b { font-weight: 700; }
 #arena { position: absolute; left: 0; top: 128px; width: 1920px; height: 1152px; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--bg); }
 #hint { position: absolute; left: 0; top: 1280px; width: 1920px; height: 160px; padding: 28px 60px 0; text-align: center; font-size: 28px; line-height: 1.6; color: var(--white); pointer-events: none; border-top: 2px solid var(--line); background: var(--panel); }
 #hint kbd, .ov kbd, #full kbd { font-family: var(--mono); font-size: .92em; border: 2px solid var(--dim); border-radius: 6px; padding: 0 10px; color: var(--cyan); background: #020607; }
-#banner { position: absolute; left: 0; top: 208px; width: 1920px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
-#banner.on { opacity: 1; }
-#banner b { display: inline-block; font-size: 60px; letter-spacing: 8px; padding: 8px 52px; background: rgba(2, 6, 7, .88); border-top: 4px solid; border-bottom: 4px solid; color: var(--cyan); }
-#banner span { display: block; margin: 16px auto 0; font-size: 28px; color: var(--white); background: rgba(2, 6, 7, .85); width: fit-content; max-width: 1520px; padding: 6px 28px; white-space: pre-line; }
-#banner.low { top: 1296px; } #banner.low b { font-size: 40px; letter-spacing: 6px; padding: 4px 36px; } #banner.low span { margin-top: 8px; font-size: 25px; }
-#banner.bad b { color: var(--red); } #banner.warn b { color: var(--amber); } #banner.good b { color: var(--green); }
+/* messages: each keeps its place until it is done. A finished one (.off) still takes up its space, so the others never move. */
+#msgs { position: absolute; left: 0; top: 208px; width: 1920px; display: flex; flex-direction: column; align-items: center; gap: 16px; pointer-events: none; }
+.msg { display: none; text-align: center; }
+.msg.on { display: block; animation: msgin .18s; }
+.msg.off { display: block; opacity: 0; transition: opacity .18s; }
+@keyframes msgin { from { opacity: 0; } }
+.msg b { display: inline-block; font-size: 60px; letter-spacing: 8px; padding: 8px 52px; background: rgba(2, 6, 7, .88); border-top: 4px solid; border-bottom: 4px solid; color: var(--cyan); }
+.msg span { display: block; margin: 12px auto 0; font-size: 28px; color: var(--white); background: rgba(2, 6, 7, .85); width: fit-content; max-width: 1520px; padding: 6px 28px; white-space: pre-line; }
+.msg + .msg b { font-size: 40px; letter-spacing: 6px; padding: 4px 36px; } .msg + .msg span { margin-top: 6px; font-size: 26px; }
+/* mid-fight: one line each, filling up from the hint, over the bottom wall (96px) and the hint's top padding */
+#msgs.low { top: auto; bottom: 136px; flex-direction: column-reverse; gap: 0; }
+#msgs.low .msg.on, #msgs.low .msg.off { display: flex; align-items: baseline; gap: 20px; padding: 1px 20px; line-height: 36px; background: rgba(2, 6, 7, .94); animation: none; transition: none; }
+#msgs.low .msg b { flex: none; font-size: 28px; letter-spacing: 2px; padding: 0; border: 0; background: none; }
+#msgs.low .msg span { margin: 0; font-size: 24px; max-width: none; padding: 0; background: none; text-align: left; }
+.msg.bad b { color: var(--red); } .msg.warn b { color: var(--amber); } .msg.good b { color: var(--green); }
 
 /* ---------- sidebar ---------- */
 #side { position: absolute; left: 1920px; top: 0; width: 640px; height: 1440px; border-left: 2px solid var(--line); background: var(--panel); padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }

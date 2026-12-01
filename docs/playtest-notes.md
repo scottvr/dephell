@@ -111,13 +111,34 @@ prices. The balance is in the first line and the top bar. C guessed commits were
 sure.
 
 ### End-of-room messages go away too fast (D)
-**Status:** three candidates, not fixed; ask D which. The small "VETTED" or "BACK UP" text over the
-player lasts 0.9s. Most banners last 2.3s however long the text is (the boss intro gets 3.3s).
-Banner timers also keep running while the game is paused or another screen is open, so one can
-expire unseen. Clearing one room can queue several, and any past four waiting are silently dropped.
-**Idea (owner, 2026-11-30):** let messages overlap in time, offset or clustered, each with its own
-timer, so none is dropped. Suggested limits: stack them in one fixed place, cap how many show at
-once, make the rest wait rather than dropping them, and keep the arena clear mid-fight.
+**Status:** banners reworked, from the owner's idea (2026-11-30); no player has seen it. D hasn't said
+which message was too fast. The "VETTED" or "BACK UP" text over the player still lasts 0.9s.
+
+Before: one banner at a time, 2.3s each however long the text was (the boss intro got 3.3s). Timers ran
+on behind open screens, so a banner could expire unseen. Any past four waiting were dropped, and the
+boss intro discarded the ones still waiting.
+
+Now:
+- Up to three show at once, each with its own timer, and one never moves when another ends. (It can
+  shift if a new message with more or fewer lines takes the place above it, or below it in a fight.)
+  The rest wait, and the waiting line drops none.
+- Longer text stays up longer: 2.3 to 6 seconds. With others waiting and no free place, the least
+  urgent message leaves first, then the oldest, but only after 2.3. Good news never cuts short bad
+  news or a warning.
+- From the same moment, bad news comes first. Bad news and warnings pass good news that is waiting,
+  but not each other. A rollback counts as a warning: it answers a key press, and "restored" must
+  not show up after that node has gone down again.
+- Timers stop while a screen is open, including pause.
+- In a fight they are one line each, over the bottom wall, clear of the floor and the hint. The boss
+  intro still shows alone. Unread bad news comes back after it; anything else is cleared.
+
+Replaying 240 bot runs (60 seeds in each project) through both sets of rules: 95 messages dropped
+became 0, and 79 discarded by the boss intro became 0. Strike warnings first shown after their strike
+had already landed (a strike takes 1.7s) went from 442 of 1,134 shown to 2 of 1,225. The longest wait
+went from 9.3s to 3.3s. Nearly all the dropped messages came from the boss fight. The bot
+kills quickly and leaves cleared rooms almost at once, so these are not rates for a person. The
+replay has no open screens, so it doesn't count messages that expired behind one. It can't show
+whether anyone reads the messages.
 
 ### The terms are only learned by repetition (D)
 D knows what "vet" means in general, but needed several doors to see what it means here, and about
@@ -127,7 +148,7 @@ thinks learning by replaying is defensible, but extra friction that filters out 
 offline and how to fix it, incident rooms say clearing them brings the node back, outages get
 banners, and cleared rooms say "VETTED". D still needed several tries, so the likely problem is that
 the text isn't noticed or read, not that it is missing. Look at where hints sit and how long
-messages stay before adding more words.
+messages stay before adding more words. Messages now stay longer (see above); hints haven't changed.
 
 ### Flavor and rules look alike (D)
 D suggested grey flavor text and colored mechanics, but worried it could hurt the look. D also wants

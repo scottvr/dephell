@@ -10,8 +10,8 @@ format praises everything, so ignore the praise. It also shortens and invents, s
 counts against us if our own text led there. Leaving something out is weak evidence.
 
 **How claims were checked:** against the code and 240 bot runs (60 seeds in each project, vetting
-everything). The bot shows what is possible, not what is likely for a person. Nothing here has been
-changed in the game or the manual yet.
+everything). The bot shows what is possible, not what is likely for a person. The only change so
+far is to how messages are shown (see the pager section). No rules or manual text have changed.
 
 ## The big one: the pager never goes off mid-fight
 
@@ -29,11 +29,11 @@ Appendix C ("My power went dark in the middle of a fight") blurs the same point.
 are three ways to read this, and more than one could be true:
 - **The manual oversells it.** Change the words.
 - **The game is missing its best moment.** See idea 1 below.
-- **The moment is there, but gets lost.** The outage is announced as the room clears. Feature and
-  hardened banners queue ahead of it, the next pager warning can follow, and any past four waiting
-  are dropped. The player may only notice in the next fight. That fits player D's trouble with
-  quick messages and with "down" (`playtest-notes.md`). It is also the cheapest to fix, so try it
-  before changing the rule.
+- **The moment is there, but gets lost.** The outage is announced as the room clears, and feature
+  and hardened banners used to queue ahead of it. The player may only have noticed in the next
+  fight. That fits player D's trouble with quick messages and with "down". It was the cheapest to
+  fix, so we did that first: outages now go ahead of good news (`playtest-notes.md`). See whether
+  players notice them now before changing the rule.
 
 ## Our text is wrong or unclear
 
