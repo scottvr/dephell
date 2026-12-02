@@ -40,6 +40,8 @@ One row per playtest, newest first. Write "unknown" rather than guessing.
 
 | Date | Who | Build | How far | What stood out |
 | --- | --- | --- | --- | --- |
+| 2026-11-30 | B | unknown | reached the boss | Answered from memory. Tensed up when the boss knocked out their first power. Didn't know how to ship or why the boss was the way it was. |
+| 2026-11-30 or 12-01 | C | unknown | never finished a run; didn't reach the boss | Answered from memory. Hurt by YAML spike tiles, which no doc explains. Chose packages for "more rooms". Never noticed an outage. Didn't know how to ship. |
 | 2026-11-29 | Mary | with avatars; exact build unknown | unknown | The Cursor is her favorite. |
 | 2026-11-29 | C | first played that day; almost certainly with avatars | unknown | Help opened when they clicked away; the registry was too much at once; ended at "it's good". |
 | 2026-11-29 | D | first played that day; almost certainly with avatars | unknown | Messages go too fast; "vet" and "down" took repetition; too many words, but don't cut them. |
@@ -47,7 +49,56 @@ One row per playtest, newest first. Write "unknown" rather than guessing.
 | by 2026-11-28 | Mary | unknown | unknown | Worked out containers and pins, and used both. |
 | 2026-11-26 | Mary | 9d55e05 | shipped with an S on run 33, after about 30 losses in a row | Learning to fight came first; then cover, the Rollback Plan and Refresh Registry. |
 
-## 2026-11-29: four players in a group chat
+## 2026-11-30: B and C answer the question list
+
+The owner asked the nine questions above. B and C answered straight away, from memory, without
+playing first. "I don't remember" here is a fact about memory, not about the game. The answers
+came without numbers, but each set has nine and they follow the list in order. The second set came
+without a name; the owner confirmed it is C's. C answered after B and
+said "as well" once, so the two sets aren't fully independent. Builds are unknown. Neither had
+seen the registry or message changes of 2026-11-30.
+
+| Q | B | C |
+| --- | --- | --- |
+| 1 tension | the boss fight, when they lost their first power | fighting in general: more than a few enemies, or "the environment smacking me around" |
+| 2 last hurt | doesn't remember; probably the boss | "little yellow (orange?) things in the ground that flash into existence and out"; sometimes easy to dodge, sometimes "a pain", "it didn't feel bad though" |
+| 3 last package | doesn't remember | "I just got more rooms cause more rooms" |
+| 4 power stopped | during outages, and most of all in the boss fight | wasn't aware of it |
+| 5 moving | lots of kiting | lots of kiting, "never still" |
+| 6 unvetted rooms | ran out of time before shipping | yes, but only because they never finished a run |
+| 7 ship, deploy | doesn't know | doesn't know; wants to finish the manual first |
+| 8 the boss | doesn't know | didn't get there |
+| 9 again? | yes, "pretty fun"; doesn't know what they'd change | yes; would read the manual |
+
+### Neither could say how to ship (B, C)
+This is the only answer the two gave independently, and it is the core loop: clear a package's own
+room to ship its feature, and with three features the deploy door opens. B reached the boss anyway,
+but how is unknown: you can deploy by choice, and at T-0 you must. The game says this in several
+places: the sidebar's "features shipped 0/3", the "FEATURE SHIPPED · 1/3" message, the hint about the
+deploy door, the "not ready" prompt (which says how), and "HOW TO SHIP" in help. Answering from memory
+days later may explain some of it.
+**Status:** open, no change. This is the same pattern as D's "vet" and "down": the text exists, but
+it isn't noticed or kept. Next time, ask this question right after a run, before anything else.
+
+### C was hurt by YAML spike tiles, which no doc explains
+"Yellow (orange?) things in the ground that flash" is almost certainly the spike tiles in YAML rooms
+(packages like kubernot and launch-dorkly). Every 2.6 seconds they turn dim amber for half a second, then
+bright amber for 1.2s; standing on one then costs 8 stability, logged as "YAML indentation", unless you
+are dashing. Neither the manual nor `docs/design.md` mentions them, or that a dash crosses them
+safely. Not the Race Condition (yellow, translucent, flickering), which flies rather than sitting in
+the floor. C didn't mind them: "it didn't feel bad".
+**Status:** open. A short manual entry would cover it, but manual text waits for the owner.
+
+### Tension in the boss fight comes from powers going dark (B)
+B's tense moment was the boss knocking out their first power, which is what the boss is for: it
+strikes unvetted nodes, so shortcuts come due as powers going dark. Keep it. B didn't know why the
+boss was the way it was, though its reason is shown when it appears ("You shipped a known CVE.").
+That reason opens the boss intro and stays under the room name in the sidebar for the whole
+fight. **Status:** keep the strikes. Why the boss is what it is goes unread; no change yet.
+
+### Both kite
+Both say they never stood still. C had read B's answer first. The bot often got through Weekend's
+rooms without moving, but that was perfect aim, and it was only ever a lead. Nothing to change.
 
 From a chat log the owner supplied and trimmed of unrelated talk. It is paraphrased, and replies in
 it sometimes cross. Browsers, projects and how far anyone got are unknown.
@@ -149,6 +200,8 @@ offline and how to fix it, incident rooms say clearing them brings the node back
 banners, and cleared rooms say "VETTED". D still needed several tries, so the likely problem is that
 the text isn't noticed or read, not that it is missing. Look at where hints sit and how long
 messages stay before adding more words. Messages now stay longer (see above); hints haven't changed.
+**2026-11-30:** asked whether a power ever stopped working, B named outages and above all the boss
+fight. C wasn't aware of it ever happening.
 
 ### Flavor and rules look alike (D)
 D suggested grey flavor text and colored mechanics, but worried it could hurt the look. D also wants
@@ -165,6 +218,8 @@ player. C also said it took friends insisting before they tried hard enough for 
 that a game needing a manual and several runs, without a quick hook, is hard to stick with. Someone
 who finds it alone may just leave.
 **Status:** open. Ask new players what their choices changed, not just whether they had fun.
+**2026-11-30:** asked how they chose their last package, C said "I just got more rooms cause more
+rooms": rooms were the reason, not the power or its cost. B didn't remember.
 
 ### Where they disagree
 - **Cut words?** C: yes, fewer at a time. D: too many, but don't cut them, because "that's the joke".
@@ -187,6 +242,8 @@ overwhelm (C). Use them to study pacing, not to copy.
 The owner asked C what the manual taught them that the game should make clear. C was still reading
 when the log ended, so **ask again**, but C is no longer a fresh player for testing onboarding. Also
 ask C and D whether they noticed the avatar picker, and D which message went by too fast.
+**2026-11-30:** C answered the question list (above) and is still finishing the manual. Next time,
+ask the questions right after a run.
 
 ## 2026-11-26
 
