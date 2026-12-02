@@ -87,7 +87,16 @@ bright amber for 1.2s; standing on one then costs 8 stability, logged as "YAML i
 are dashing. Neither the manual nor `docs/design.md` mentions them, or that a dash crosses them
 safely. Not the Race Condition (yellow, translucent, flickering), which flies rather than sitting in
 the floor. C didn't mind them: "it didn't feel bad".
-**Status:** open. A short manual entry would cover it, but manual text waits for the owner.
+**Status:** documented 2026-12-02, at the owner's request. The manual's field guide (chapter 11) has an
+entry with a picture of the three states, drawn by the same code as the arena. The entry lists the
+rooms that have them, and Appendix B and the troubleshooting page mention them. The game itself is
+unchanged. When the spikes are flat they are barely darker than the floor, so in practice you can't
+see them until they warn.
+
+A check of every way the game takes stability found one other gap: the boss's shared moves
+(rings, aimed volleys, a spiral, a charge, calling in bugs), which the manual never described; it
+listed only each boss's signature. Chapter 7 now does. Everything else that hurts (enemy contact
+and bullets, the Circular Dependency beam, Memory Leak and Rewrite puddles) was already in the manual.
 
 ### Tension in the boss fight comes from powers going dark (B)
 B's tense moment was the boss knocking out their first power, which is what the boss is for: it

@@ -339,13 +339,7 @@
     }
     // spikes
     for (const idx of room.spikes) {
-      const x = (idx % COLS) * TS, y = Math.floor(idx / COLS) * TS;
-      ctx.fillStyle = room.spikeOn ? COL.amber : room.spikeWarn ? '#7a5a1e' : '#1c2a22';
-      for (let i = 0; i < 4; i++) {
-        const h = room.spikeOn ? 6 : 2;
-        ctx.fillRect(x + 2 + i * 4, y + 8 - h / 2 + (i % 2) * 3 - 1, 2, h);
-      }
-      if (room.spikeOn) { ctx.fillStyle = COL.white; for (let i = 0; i < 4; i++) ctx.fillRect(x + 2 + i * 4, y + 4 + (i % 2) * 3, 2, 1); }
+      SP.spikeTile(ctx, (idx % COLS) * TS, Math.floor(idx / COLS) * TS, room.spikeOn ? 'up' : room.spikeWarn ? 'warn' : 'flat');
     }
     // puddles
     for (const u of game.puddles) {

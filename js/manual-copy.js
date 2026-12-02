@@ -55,6 +55,17 @@
     },
   };
 
+  // things in a room that hurt and are not bugs. Keyed by what the game names them in its damage log.
+  const hazards = {
+    spikes: {
+      name: 'YAML spike tiles',
+      what: 'Short rows of spikes set into the floor of YAML rooms. Most of the time they lie flat and dark. Every few seconds they glow dull amber for half a second, then spring up bright amber for a little over a second: standing on them then hurts. Then they sink back.',
+      also: 'They are part of the room, not the fight: vetting it does not flatten them. Damage from them is logged as "YAML indentation".',
+      pictured: 'flat, warning, up',
+      note: 'Dull amber means move. A dash carries you safely across them, even when they are up.',
+    },
+  };
+
   const bosses = {
     friday: {
       when: 'The default: nothing about your architecture stood out. Production is just production.',
@@ -95,5 +106,5 @@
     weekend: 'Nine rooms. Commits to spend. A registry that restocks every two rooms. You will not vet everything. Decide what you can live without.',
   };
 
-  DH.manualCopy = { enemies, bosses, projects };
+  DH.manualCopy = { enemies, hazards, bosses, projects };
 })();

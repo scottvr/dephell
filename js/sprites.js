@@ -584,5 +584,17 @@
     }
   };
 
+  // A YAML spike tile, 16px, drawn straight onto ctx at its top-left corner. state: 'flat' | 'warn' | 'up'.
+  // Shared by the arena and the manual so the manual's picture is the game's.
+  SP.spikeTile = function (ctx, x, y, state) {
+    const up = state === 'up';
+    ctx.fillStyle = up ? '#ffc24a' : state === 'warn' ? '#7a5a1e' : '#1c2a22';
+    for (let i = 0; i < 4; i++) {
+      const h = up ? 6 : 2;
+      ctx.fillRect(x + 2 + i * 4, y + 8 - h / 2 + (i % 2) * 3 - 1, 2, h);
+    }
+    if (up) { ctx.fillStyle = '#eaffff'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 2 + i * 4, y + 4 + (i % 2) * 3, 2, 1); }
+  };
+
   DH.Sprites = SP;
 })();

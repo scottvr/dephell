@@ -83,6 +83,33 @@
     }).join('');
   }
 
+  // hazards: not bugs, but they hurt. Where each lives comes from the content, like the enemies' rooms.
+  const HAZARD_ECO = { spikes: 'yaml' };
+  function hazards() {
+    return Object.keys(COPY.hazards).map((id) => {
+      const h = COPY.hazards[id], eco = HAZARD_ECO[id];
+      const pk = Object.keys(PACKAGES).filter((k) => PACKAGES[k].eco === eco).map((k) => PACKAGES[k].name.split('@')[0]);
+      const dp = Object.keys(DEPS).filter((k) => DEPS[k].eco === eco && !DEPS[k].cls).map((k) => DEPS[k].name);
+      return `<div class="entry enemy hazard" id="hazard-${id}"><div class="art" data-hazard="${id}"></div><div class="txt">
+        <h3>${esc(h.name)}</h3>
+        <p>${esc(h.what)}</p>
+        <p>${esc(h.also)}</p>
+        <p class="where">Pictured, left to right: ${esc(h.pictured)}.</p>
+        <p class="where">Found in ${esc(eco)} rooms: ${[...pk, ...dp].map(esc).join(', ')}.</p>
+        <aside class="fieldnote"><b>Field Note</b> ${esc(h.note)}</aside>
+      </div></div>`;
+    }).join('');
+  }
+  // three tiles of floor, as the arena draws them, with the spikes in each state of their cycle
+  function drawSpikes(ctx) {
+    ['flat', 'warn', 'up'].forEach((st, i) => {
+      const x = 1 + i * 18, y = 1;
+      ctx.fillStyle = '#081215'; ctx.fillRect(x, y, 16, 16);
+      ctx.fillStyle = '#0d2024'; ctx.fillRect(x, y, 1, 1);
+      SP.spikeTile(ctx, x, y, st);
+    });
+  }
+
   function bosses() {
     return Object.keys(BOSSES).map((v) => {
       const b = BOSSES[v], c = COPY.bosses[v] || {};
@@ -158,6 +185,7 @@
     const rows = Object.keys(DEPS).filter((id) => !DEPS[id].cls).sort((a, b) => DEPS[a].name.localeCompare(DEPS[b].name)).map((id) => {
       const d = DEPS[id], ecoMix = ECO[d.eco] || {};
       const bugs = Object.keys(ecoMix).sort((a, b) => ecoMix[b] - ecoMix[a]).map((k) => ENEMIES[k].name);
+      for (const hz in HAZARD_ECO) if (HAZARD_ECO[hz] === d.eco) bugs.push(COPY.hazards[hz].name);
       return `<tr><td class="nm">${esc(d.name)}${riskMark(d.risk)}${d.flag ? `<br><span class="flag">${esc(FLAG[d.flag] || d.flag)}</span>` : ''}</td>
         <td>${esc(d.blurb)}<div class="mix">${esc(bugs.join(', '))}</div></td>
         <td class="used">${esc((usedBy[id] || []).join(', ') || (id === 'runtime' || id === 'stdlib' ? 'every project' : ''))}</td></tr>`;
@@ -174,6 +202,7 @@
   // ---------------------------------------------------------------- go
   cover();
   fill('enemies', enemies());
+  fill('hazards', hazards());
   fill('bosses', bosses());
   fill('tools', tools());
   fill('projects', projects());
@@ -181,6 +210,7 @@
   fill('packages', packages());
   fill('deps', deps());
   document.querySelectorAll('[data-enemy]').forEach((el) => el.appendChild(canvas(40, 28, (ctx) => drawEnemy(ctx, el.dataset.enemy, 20, 14))));
+  document.querySelectorAll('[data-hazard]').forEach((el) => el.appendChild(canvas(54, 18, drawSpikes)));
   document.querySelectorAll('[data-boss]').forEach((el) => el.appendChild(canvas(48, 48, (ctx) => blit(ctx, SP.get('boss', bossSwap(el.dataset.boss)), 24, 24))));
   document.querySelectorAll('[data-avatar]').forEach((el) => el.appendChild(canvas(18, 17, (ctx) => blit(ctx, SP.avatar(el.dataset.avatar, 0), 9, 8.5))));
   document.documentElement.classList.add('ready');

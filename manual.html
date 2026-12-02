@@ -176,6 +176,13 @@
   <p>Its identity comes from whatever dominates your architecture. Its health scales to <b>your own gun</b> (damage, shots, critical hits, fire rate) at the moment you deploy, and to your debt. Separate shooters and on-hit effects (drones, orbitals, bounces, blasts) are not counted against you.</p>
   <h3>Strikes</h3>
   <p>As its health drops, production strikes. Each strike hits one of your weak points: an unvetted node goes down (and every power that depends on it goes dark, mid-fight), a shim breaks, a pinned version is forced to upgrade. Strikes on vetted nodes visibly bounce off. This is where every shortcut you took comes due.</p>
+  <h3>What every production does</h3>
+  <p>Whatever it turns out to be, production follows you slowly, hurts to touch, and shares one set of moves. It uses more of them as its health drops, and uses them faster:</p>
+  <ul>
+    <li><b>From the start:</b> a ring of slow bullets; three volleys of five shots aimed at you; Bugs and Null Pointers called in where red rings close in on the floor.</li>
+    <li><b>Below two thirds:</b> a two-armed spiral; a charge (it stops to aim, then rushes you and bursts into eight bullets when it stops); and its signature move, below. It stops calling in help.</li>
+    <li><b>Below one third:</b> all of it, and the ring comes twice in quick succession.</li>
+  </ul>
   <div data-gen="bosses"></div>
   <aside class="fieldnote"><b>Field Note</b> A Rollback Plan works in production too. Nobody has ever regretted bringing one.</aside>
 </section>
@@ -214,6 +221,8 @@
   <h1><span>Chapter 11</span>A field guide to bugs</h1>
   <p>Which bugs a room spawns depends on what kind of software it is: crypto libraries breed race conditions, legacy code breeds deprecated APIs, and so on. Elites are tougher versions of the same bug; debt and incidents make them more common.</p>
   <div data-gen="enemies"></div>
+  <p>Not everything in a room that hurts is a bug. Some rooms come with the floor they deserve.</p>
+  <div data-gen="hazards"></div>
 </section>
 
 <section class="page" id="appA">
@@ -238,6 +247,7 @@
     <dt>I vetted left-pad and it still went down.</dt><dd>It was unpublished. Vetting cannot stop that; a pin can.</dd>
     <dt>A package I hardened is not hardened any more.</dt><dd>It grew. Go and read what it calls now.</dd>
     <dt>The boss was much tougher than last time.</dt><dd>It scales to your gun and your debt, and every feature you deployed without makes it angrier.</dd>
+    <dt>The floor bit me.</dt><dd>You were in a YAML room. Watch the floor for dull amber, or dash. Chapter 11.</dd>
     <dt>A commit bit me.</dt><dd>It was not a commit.</dd>
     <dt>I keep losing.</dt><dd>Read the first section of your postmortem. Then read it again. Then remember that one of our playtesters lost thirty-two runs in a row and then shipped an S.</dd>
   </dl>
